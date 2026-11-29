@@ -131,6 +131,8 @@ a.mo{text-decoration:none}
 .rq.g{background:#fff3e0;color:#c25e00}
 .rq.t{background:#f3effd;color:#6b46c1}
 .rq.v{background:#191f28;color:#fff}
+.rq.a{background:#e6f7f5;color:#0f8a7e}
+.rq.h{background:#fff0f6;color:#c2255c}
 /* 내 조건 */
 .me{background:var(--soft);border-radius:20px;padding:18px;scroll-margin-top:72px}
 .mehead{display:flex;justify-content:space-between;align-items:center}

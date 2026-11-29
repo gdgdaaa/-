@@ -50,8 +50,11 @@ for r in csv.DictReader(open(ROOT / "data" / "scholarships.csv", encoding="utf-8
     d["_grades"] = [int(x) for x in r["요건학년"].split(",") if x.strip()]
     d["_cap"] = int(r["소득상한"]) if r["소득상한"].strip() else None
     d["_via"] = via(r["신청방식"]); d["_kind"] = [k for k in ("등록금", "생활비") if k in r["지원성격"]]
+    d["_school"] = [x for x in ("고등학생", "대학생") if x in r.get("대상학교", "대학생")]
+    d["_born"] = int(r["출생연도하한"]) if r.get("출생연도하한", "").strip() else None
     d["_scope"] = scope(d, r)
-    d["_chips"] = ([["v", "학교 추천 필요"]] if d["_via"] == "학교 경유" else []) + [["g", grade_label(d["_grades"])]] + [[k, r[c]] for k, c in (("i", "소득표시"), ("r", "지역표시"), ("s", "성적표시"), ("t", "대상표시")) if r[c]]
+    hs_only = d["_school"] == ["고등학생"]
+    d["_chips"] = ([["v", "학교 추천 필요"]] if d["_via"] == "학교 경유" else []) + [["g", r["대상학년"] if hs_only else grade_label(d["_grades"])]] + [[k, r[c]] for k, c in (("i", "소득표시"), ("r", "지역표시"), ("s", "성적표시"), ("a", "연령표시"), ("t", "대상표시")) if r.get(c)] + ([["h", "고등학생" if hs_only else "고등학생도 가능"]] if "고등학생" in d["_school"] else [])
     data.append(d)
 COUNT = str(len(data)); CHECKED = data[0]["확인일"] if data else ""
 JSON = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
@@ -98,10 +101,10 @@ for m in range(1, 13):
 page(fill(T("calendar.html"), months=cal), "월별 장학금 모집 달력 | 숨은장학금",
      "1월부터 12월까지, 대학생 민간 장학금이 언제 모집하는지 달력으로 확인하세요.", "calendar.html", tab="cal")
 
-ELIG = [("대상학년", "학년"), ("전공조건", "전공"), ("거주지역조건", "거주 지역"), ("소득조건", "소득"), ("성적조건", "성적"), ("기타조건", "기타")]
+ELIG = [("대상학교", "대상"), ("연령조건", "나이"), ("대상학년", "학년"), ("전공조건", "전공"), ("거주지역조건", "거주 지역"), ("소득조건", "소득"), ("성적조건", "성적"), ("기타조건", "기타")]
 INFO = [("지원성격", "지원 성격"), ("선발인원", "선발 인원"), ("최근모집기간", "최근 모집"), ("다음모집예상", "다음 모집"), ("신청방식", "신청 방법"), ("기관유형", "기관 유형")]
 from urllib.parse import urlparse
-SRCNAME = {"cse.snu.ac.kr": "서울대 컴퓨터공학부 공지", "mse.snu.ac.kr": "서울대 재료공학부 공지", "www.mju.ac.kr": "명지대 장학 공지",
+SRCNAME = {"www.insight.co.kr": "인사이트 기사", "futurechosun.com": "더나은미래(조선일보) 기사", "www.naewoeilbo.com": "내외일보 기사", "cse.snu.ac.kr": "서울대 컴퓨터공학부 공지", "mse.snu.ac.kr": "서울대 재료공학부 공지", "www.mju.ac.kr": "명지대 장학 공지",
            "www.yonsei.ac.kr": "연세대 장학 공지", "yonsei.ac.kr": "연세대 장학 공지", "studygov.kr": "장학금 정리 글 (studygov)",
            "www.inews24.com": "아이뉴스24 기사", "www.newsis.com": "뉴시스 기사", "m.seoul.co.kr": "서울신문 기사", "m.go.seoul.co.kr": "서울신문 기사", "www.syu.ac.kr": "삼육대 장학 공지", "www.hknu.ac.kr": "한경국립대 장학 공지", "www.youthdaily.co.kr": "청년일보 기사", "news.mtn.co.kr": "머니투데이방송 기사"}
 def srcname(u):
@@ -119,7 +122,7 @@ for d in data:
     rel = [x for x in data if x is not d and (set(x["_months"]) & set(d["_months"]) or x["_region"] == d["_region"] != "전국")][:4]
     related = ('<div class="gap"></div><section class="sec pad a-rel"><h2>비슷한 시기에 열리는 장학금</h2><ul class="list">'
                + "".join(row(x, f'{x["번호"]}.html') for x in rel) + "</ul></section>") if rel else ""
-    cells = [("지원할 때 학년", grade_label(d["_grades"])), ("소득", d["소득표시"] or "확인 필요"), ("지역", d["지역표시"]), ("성적", d["성적표시"] or "확인 필요")]
+    cells = [("지원할 때 학년", d["대상학년"] if d["_school"] == ["고등학생"] else grade_label(d["_grades"])), ("소득", d["소득표시"] or "확인 필요"), ("지역", d["지역표시"]), ("성적", d["성적표시"] or "확인 필요")]
     summary = '<div class="sum">' + "".join(f'<div><span>{a}</span><b>{esc(v)}</b></div>' for a, v in cells) + "</div>"
     if d["대상표시"]: summary += f'<p class="tgt">대상: {esc(d["대상표시"])}</p>'
     srcnote = ("학교 추천이 필요한 장학금이에요. 아래 공지는 정보를 확인한 곳이고, 실제 신청은 다니는 학교의 장학 공지에서 추천 일정을 확인하세요." if d["_via"] == "학교 경유"

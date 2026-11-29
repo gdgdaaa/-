@@ -14,7 +14,9 @@
   <section class="a-me pad" style="padding-top:16px">
     <div class="me" id="me">
       <div class="mehead"><b>내 조건으로 찾기</b><button type="button" id="meclear">초기화</button></div>
-      <div class="mef"><span>지원할 때 학년</span><div class="seg" id="me-grade"></div></div>
+      <div class="mef"><span>지금 나는</span><div class="seg" id="me-level"></div></div>
+      <div class="mef"><label for="me-born">태어난 해</label><select id="me-born"><option value="">모름 · 상관없음</option></select></div>
+      <div class="mef" id="gradef"><span>지원할 때 학년</span><div class="seg" id="me-grade"></div></div>
       <div class="mef"><label for="me-inc">소득 구간</label><select id="me-inc"><option value="">모름 · 상관없음</option><option value="0">기초·차상위</option></select></div>
       <div class="mef"><label for="me-region">사는 곳</label><select id="me-region"><option value="">전체 보기</option></select></div>
       <p class="mehint" id="mehint"></p>
@@ -35,30 +37,38 @@
 <script>
 {
   const P = new URLSearchParams(location.search);
-  const st = {sort: P.get("sort") || "due", open: P.get("open") === "1", saved: P.get("saved") === "1", q: P.get("q") || "", region: P.get("region") || "전체", kind: P.get("kind") || "전체", via: P.get("via") || "전체", month: +P.get("m") || 0};
+  const st = {sort: P.get("sort") || "due", open: P.get("open") === "1", saved: P.get("saved") === "1", q: P.get("q") || "", region: P.get("region") || "전체", kind: P.get("kind") || "전체", via: P.get("via") || "전체", school: P.get("school") || "전체", month: +P.get("m") || 0};
   const q = document.getElementById("q"); q.value = st.q;
   const me = loadMe();
   const gradeBox = document.getElementById("me-grade"), incSel = document.getElementById("me-inc"), regSel = document.getElementById("me-region");
+  const levelBox = document.getElementById("me-level"), bornSel = document.getElementById("me-born");
+  for (let y = TODAY.getFullYear() - 14; y >= 1985; y--) bornSel.insertAdjacentHTML("beforeend", `<option value="${y}">${y}년생</option>`);
   for (let i = 1; i <= 10; i++) incSel.insertAdjacentHTML("beforeend", `<option value="${i}">${i}구간</option>`);
   const regs = [...new Set(DATA.map(d => d._region).filter(r => r !== "전국" && r !== "서울"))].sort();
   regSel.insertAdjacentHTML("beforeend", regs.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join("") + '<option value="서울 그 외 구">서울 그 외 구</option><option value="__other">그 외 지역 (전국 장학금만)</option>');
   const drawMe = () => {
     gradeBox.innerHTML = [0, 1, 2, 3, 4].map(g => `<button type="button" data-g="${g}" aria-pressed="${(me.grade || 0) === g}">${g ? g : "전체"}</button>`).join("");
+    levelBox.innerHTML = [["", "전체"], ["대학생", "대학생"], ["고등학생", "고등학생"]].map(([v, t]) => `<button type="button" data-l="${v}" aria-pressed="${(me.level || "") === v}">${t}</button>`).join("");
+    bornSel.value = me.born || "";
+    document.getElementById("gradef").hidden = me.level === "고등학생";
     incSel.value = me.inc ?? ""; regSel.value = me.regionSet && !me.region ? "__other" : (me.region || "");
-    const on = me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet;
-    document.getElementById("mehint").textContent = on ? "조건에 맞는 장학금만 보여요. 소득·지역 기준이 원문과 다를 수 있으니 상세 페이지에서 꼭 확인하세요." : "학년, 소득 구간, 사는 곳을 고르면 신청할 수 있는 장학금만 남겨요. 이 기기에만 저장돼요.";
+    const on = me.level || me.born || me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet;
+    document.getElementById("mehint").textContent = on ? "조건에 맞는 장학금만 보여요. 소득·지역 기준이 원문과 다를 수 있으니 상세 페이지에서 꼭 확인하세요." : "대학생·고등학생, 태어난 해, 학년, 소득 구간, 사는 곳을 고르면 신청할 수 있는 장학금만 남겨요. 이 기기에만 저장돼요.";
   };
   gradeBox.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; me.grade = +b.dataset.g || 0; saveMe(me); drawMe(); render(); });
+  levelBox.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; me.level = b.dataset.l; saveMe(me); drawMe(); render(); });
+  bornSel.addEventListener("change", () => { me.born = bornSel.value; saveMe(me); drawMe(); render(); });
   incSel.addEventListener("change", () => { me.inc = incSel.value; saveMe(me); drawMe(); render(); });
   regSel.addEventListener("change", () => { const v = regSel.value; me.regionSet = v === "__other"; me.region = v === "__other" ? "" : v; saveMe(me); drawMe(); render(); });
   document.getElementById("meclear").addEventListener("click", () => { for (const k in me) delete me[k]; saveMe(me); drawMe(); render(); });
   drawMe();
-  const CH = [["region","전체","전체"],["region","전국 대상","전국"],["region","지역 장학회","지역 주민·출신"],null,["kind","등록금","등록금"],["kind","생활비","생활비"],null,["via","개인 신청","직접 신청"],["via","학교 경유","학교 추천 필요"]];
+  const CH = [["region","전체","전체"],["region","전국 대상","전국"],["region","지역 장학회","지역 주민·출신"],null,["kind","등록금","등록금"],["kind","생활비","생활비"],null,["via","개인 신청","직접 신청"],["via","학교 경유","학교 추천 필요"],null,["school","고등학생","고등학생도 가능"]];
   const match = d => {
     if (st.region === "전국 대상" && d._region !== "전국") return false;
     if (st.region === "지역 장학회" && d._region === "전국") return false;
     if (st.kind !== "전체" && !d._kind.includes(st.kind)) return false;
     if (st.via !== "전체" && d._via !== st.via) return false;
+    if (st.school !== "전체" && !d._school.includes(st.school)) return false;
     if (st.month && !d._months.includes(st.month)) return false;
     if (!fits(d, me)) return false;
     if (st.open && status(d).type !== "open") return false;
@@ -69,25 +79,25 @@
   const sync = () => {
     const u = new URLSearchParams();
     if (st.q) u.set("q", st.q); if (st.region !== "전체") u.set("region", st.region);
-    if (st.kind !== "전체") u.set("kind", st.kind); if (st.via !== "전체") u.set("via", st.via); if (st.month) u.set("m", st.month); if (st.sort !== "due") u.set("sort", st.sort); if (st.open) u.set("open", "1"); if (st.saved) u.set("saved", "1");
+    if (st.kind !== "전체") u.set("kind", st.kind); if (st.via !== "전체") u.set("via", st.via); if (st.school !== "전체") u.set("school", st.school); if (st.month) u.set("m", st.month); if (st.sort !== "due") u.set("sort", st.sort); if (st.open) u.set("open", "1"); if (st.saved) u.set("saved", "1");
     try { history.replaceState(null, "", u.toString() ? "?" + u : location.pathname); } catch (e) {}
   };
   function render() {
-    const all = st.region === "전체" && st.kind === "전체" && st.via === "전체";
+    const all = st.region === "전체" && st.kind === "전체" && st.via === "전체" && st.school === "전체";
     document.getElementById("chips").innerHTML = CH.map(c => c ? `<button class="chip" data-k="${c[0]}" data-v="${esc(c[1])}" aria-pressed="${c[1] === "전체" ? all : st[c[0]] === c[1]}">${esc(c[2])}</button>` : "<hr>").join("");
     document.getElementById("months").innerHTML = `<button class="chip sm" data-m="0" aria-pressed="${!st.month}">모든 달</button>` + ORDER.map(m => `<button class="chip sm" data-m="${m}" aria-pressed="${st.month === m}">${m}월</button>`).join("");
     const list = DATA.filter(match).sort(st.sort === "amt" ? (a, b) => (b._amt ?? -1) - (a._amt ?? -1) || rank(a) - rank(b) : (a, b) => rank(a) - rank(b));
     document.querySelectorAll("#sort button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === st.sort));
     document.getElementById("openonly").setAttribute("aria-pressed", st.open);
     document.getElementById("savedonly").setAttribute("aria-pressed", st.saved);
-    document.getElementById("count").textContent = `${list.length}개 장학금` + (st.month ? ` · ${st.month}월 모집 예상` : "") + (st.saved ? " · 찜한 것" : "") + (st.sort === "amt" ? " · 지원금 많은순" : " · 마감·오픈 임박순") + (me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet ? " · 내 조건 적용" : "");
+    document.getElementById("count").textContent = `${list.length}개 장학금` + (st.month ? ` · ${st.month}월 모집 예상` : "") + (st.saved ? " · 찜한 것" : "") + (st.sort === "amt" ? " · 지원금 많은순" : " · 마감·오픈 임박순") + (me.level || me.born || me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet ? " · 내 조건 적용" : "");
     document.getElementById("list").innerHTML = list.length ? list.map(rowHTML).join("") : `<li class="empty">${st.saved ? "찜한 장학금이 없어요.<br>목록에서 하트를 눌러 모아보세요." : st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`;
     sync();
   }
   document.getElementById("chips").addEventListener("click", e => {
     const b = e.target.closest(".chip"); if (!b) return;
     const k = b.dataset.k, v = b.dataset.v;
-    if (v === "전체") st.region = st.kind = st.via = "전체"; else st[k] = st[k] === v ? "전체" : v;
+    if (v === "전체") st.region = st.kind = st.via = st.school = "전체"; else st[k] = st[k] === v ? "전체" : v;
     render();
   });
   document.getElementById("months").addEventListener("click", e => {

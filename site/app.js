@@ -67,7 +67,9 @@ const ME_KEY = "me";
 const loadMe = () => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch (e) { return {}; } };
 const saveMe = me => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch (e) {} };
 function fits(d, me) {
-  if (me.grade && d._grades.length && !d._grades.includes(me.grade)) return false;
+  if (me.level && !d._school.includes(me.level)) return false;
+  if (me.born && d._born && +me.born < d._born) return false;
+  if (me.level !== "고등학생" && me.grade && d._grades.length && !d._grades.includes(me.grade)) return false;
   if (me.inc != null && me.inc !== "" && d._cap != null && +me.inc > d._cap) return false;
   if (me.region) {
     const r = d._region;

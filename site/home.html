@@ -12,7 +12,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" name="q" type="search" placeholder="장학금, 재단, 전공, 지역 검색" aria-label="검색">
     </form>
-    <a class="mecta" href="list.html#me"><span><b>내 조건으로 찾기</b><small>학년 · 소득 구간 · 사는 곳을 고르면 신청 가능한 것만 보여줘요</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a>
+    <a class="mecta" href="list.html#me"><span><b>내 조건으로 찾기</b><small>대학생·고등학생 · 나이 · 소득 · 사는 곳을 고르면 신청 가능한 것만 보여줘요</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></a>
   </section>
 
   <div class="gap"></div>
@@ -73,10 +73,10 @@
   document.getElementById("t-tuition").textContent = n(d => d._kind.includes("등록금"));
   document.getElementById("t-local").textContent = n(d => d._region !== "전국");
   document.getElementById("t-self").textContent = n(d => d._via === "개인 신청");
-  const me = loadMe(), meOn = me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet;
+  const me = loadMe(), meOn = me.level || me.born || me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet;
   if (meOn) {
     const fit = DATA.filter(d => fits(d, me)).sort((a, b) => rank(a) - rank(b));
-    const parts = [me.grade ? `${me.grade}학년` : "", (me.inc ?? "") !== "" ? (+me.inc ? `${me.inc}구간` : "기초·차상위") : "", me.region || (me.regionSet ? "그 외 지역" : "")].filter(Boolean);
+    const parts = [me.level || "", me.born ? `${me.born}년생` : "", me.grade && me.level !== "고등학생" ? `${me.grade}학년` : "", (me.inc ?? "") !== "" ? (+me.inc ? `${me.inc}구간` : "기초·차상위") : "", me.region || (me.regionSet ? "그 외 지역" : "")].filter(Boolean);
     document.getElementById("fmt").innerHTML = `나에게 맞는 장학금 <b class="num">${fit.length}개</b>`;
     document.getElementById("fmd").textContent = `${parts.join(" · ")} 기준이에요. 가까운 일정부터 보여드려요.`;
     document.getElementById("fml").innerHTML = fit.slice(0, 4).map(rowHTML).join("") || '<li class="empty">조건에 맞는 장학금이 아직 없어요.</li>';
