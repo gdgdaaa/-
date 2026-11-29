@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>숨은장학금 | 잘 알려지지 않은 대학생 민간 장학금 모음</title>
+<meta name="description" content="국가장학금 말고, 잘 알려지지 않은 대학생 민간 장학금을 자격 조건과 모집 시기별로 모았습니다. 재단·기업·지역 장학회 장학금을 한눈에 확인하세요.">
+<link rel="canonical" href="__SITE__/">
+<meta property="og:title" content="숨은장학금">
+<meta property="og:description" content="잘 알려지지 않은 대학생 민간 장학금을 모집 시기별로 모았습니다.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap top">
+    <div>
+      <h1>숨은장학금</h1>
+      <p class="lede">국가장학금 말고, 잘 알려지지 않은 대학생 민간 장학금을 모았어요. 다음 모집이 언제 열리는지 미리 보고 준비하세요.</p>
+    </div>
+    <div class="figs" id="figs"></div>
+  </div>
+</header>
+
+<main id="home">
+  <section class="band" style="padding-top:8px">
+    <div class="wrap">
+      <div class="mlab"><strong style="color:var(--ink);font-size:15px">다음 모집 예상 시기</strong><span>막대를 누르면 그 달에 열리는 장학금만 보여요</span></div>
+      <div class="strip" id="strip"></div>
+    </div>
+  </section>
+  <section class="band" style="padding-top:0">
+    <div class="wrap">
+      <div class="filters">
+        <input id="q" type="search" placeholder="장학금, 재단, 전공, 지역 검색" aria-label="검색">
+        <div class="grp" id="g-region"><span>지역</span></div>
+        <div class="grp" id="g-kind"><span>지원</span></div>
+        <div class="grp" id="g-via"><span>신청</span></div>
+      </div>
+      <p id="count"></p>
+      <ul class="list" id="list"></ul>
+    </div>
+  </section>
+</main>
+
+<main id="detail" class="band" hidden><div class="wrap" id="dwrap"></div></main>
+
+<footer class="band"><div class="wrap">
+  정보는 각 대학 장학 공지와 언론 보도를 바탕으로 정리했고, 모집 시기는 지난해 일정으로 추정한 값이에요. 신청 전에 반드시 원문 공고를 확인하세요. 데이터 확인일 <span id="checked"></span>.
+</div></footer>
+
+<script>
+{
+const DATA = __DATA__;
+const STATIC = true;
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const now = new Date().getMonth() + 1;
+const order = Array.from({length:12}, (_, i) => (now - 1 + i) % 12 + 1);
+const st = {q:"", region:"전체", kind:"전체", via:"전체", month:0};
+const blank = v => !v || v === "미기재" || v === "없음";
+
+document.getElementById("checked").textContent = DATA[0]?.["확인일"] || "";
+const nat = DATA.filter(d => d._region === "전국").length;
+document.getElementById("figs").innerHTML =
+  [[DATA.length, "전체 장학금"], [nat, "전국 대상"], [DATA.length - nat, "지역 장학회"]]
+  .map(([n, l]) => `<div><b class="num">${n}</b><span>${l}</span></div>`).join("");
+
+function chips(id, key, opts) {
+  const g = document.getElementById(id);
+  g.insertAdjacentHTML("beforeend", opts.map(o => `<button class="chip" data-v="${esc(o)}" aria-pressed="${o === st[key]}">${esc(o)}</button>`).join(""));
+  g.addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    st[key] = b.dataset.v;
+    g.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", c === b));
+    render();
+  });
+}
+chips("g-region", "region", ["전체", "전국 대상", "지역 장학회"]);
+chips("g-kind", "kind", ["전체", "등록금", "생활비"]);
+chips("g-via", "via", ["전체", "개인 신청", "학교 경유"]);
+
+function match(d, skipMonth) {
+  if (st.region === "전국 대상" && d._region !== "전국") return false;
+  if (st.region === "지역 장학회" && d._region === "전국") return false;
+  if (st.kind !== "전체" && !d._kind.includes(st.kind)) return false;
+  if (st.via !== "전체" && d._via !== st.via) return false;
+  if (!skipMonth && st.month && !d._months.includes(st.month)) return false;
+  if (st.q) {
+    const hay = Object.values(d).join(" ").toLowerCase();
+    if (!st.q.toLowerCase().split(/\s+/).every(w => hay.includes(w))) return false;
+  }
+  return true;
+}
+const firstMonth = d => d._months.length ? order.indexOf(d._months.find(m => order.indexOf(m) === Math.min(...d._months.map(x => order.indexOf(x))))) : 99;
+const whenText = d => {
+  const m = d._months; if (!m.length) return "수시";
+  return m.length > 2 && m.every((x, i) => !i || x === m[i-1] + 1) ? `${m[0]}–${m[m.length-1]}월` : m.join("·") + "월";
+};
+
+function renderStrip() {
+  const base = DATA.filter(d => match(d, true));
+  const counts = order.map(m => base.filter(d => d._months.includes(m)).length);
+  const max = Math.max(1, ...counts);
+  document.getElementById("strip").innerHTML = order.map((m, i) =>
+    `<button class="mo${m === now ? " now" : ""}${m === st.month ? " on" : ""}" data-m="${m}" aria-label="${m}월 ${counts[i]}개">
+      <span class="c">${counts[i] || ""}</span><i style="height:${counts[i] / max * 100}%"></i><em>${m}월</em></button>`).join("");
+}
+document.getElementById("strip").addEventListener("click", e => {
+  const b = e.target.closest(".mo"); if (!b) return;
+  const m = +b.dataset.m; st.month = st.month === m ? 0 : m; render();
+});
+
+function render() {
+  renderStrip();
+  const list = DATA.filter(d => match(d)).sort((a, b) => firstMonth(a) - firstMonth(b));
+  document.getElementById("count").textContent =
+    `${list.length}개 장학금` + (st.month ? ` · ${st.month}월 모집 예상 (다시 누르면 해제)` : " · 다음 모집이 가까운 순");
+  document.getElementById("list").innerHTML = list.length ? list.map(d => {
+    const tags = [d._region === "전국" ? "전국" : d._region, ...d._kind, d._via];
+    if (!blank(d["소득조건"])) tags.push("소득 조건");
+    if (!blank(d["전공조건"]) && d["전공조건"] !== "무관") tags.push("전공 조건");
+    return `<li class="row" data-id="${esc(d["번호"])}">
+      <div class="when num">${esc(whenText(d))}<small>다음 모집</small></div>
+      <div><h3><a href="${STATIC ? "s/" + esc(d["번호"]) + ".html" : "#s-" + esc(d["번호"])}">${esc(d["장학금명"])}</a></h3>
+        <div class="org">${esc(d["운영기관"])} · ${esc(d["대상학년"])}</div>
+        <div class="tags">${tags.map((t, i) => `<span class="tag${i === 0 && t !== "전국" ? " r" : ""}">${esc(t)}</span>`).join("")}</div></div>
+      <div class="amt">${esc(d["지원금액"])}<small>${esc(d["선발인원"] === "미기재" ? "" : "선발 " + d["선발인원"])}</small></div>
+    </li>`;
+  }).join("") : `<li class="empty">조건에 맞는 장학금이 없어요. 필터를 줄여보세요.</li>`;
+}
+document.getElementById("list").addEventListener("click", e => {
+  const r = e.target.closest(".row"); if (r && !e.target.closest("a")) { if (STATIC) location.href = "s/" + r.dataset.id + ".html"; else location.hash = "s-" + r.dataset.id; }
+});
+document.getElementById("q").addEventListener("input", e => { st.q = e.target.value.trim(); render(); });
+
+const F = [["대상학년","대상 학년"],["전공조건","전공"],["거주지역조건","거주 지역"],["소득조건","소득"],["성적조건","성적"],["기타조건","기타 조건"],["지원금액","지원 금액"],["지원성격","지원 성격"],["선발인원","선발 인원"],["최근모집기간","최근 모집 기간"],["다음모집예상","다음 모집 예상"],["신청방식","신청 방법"],["기관유형","기관 유형"]];
+function showDetail(id) {
+  const d = DATA.find(x => x["번호"] === id);
+  if (!d) { location.hash = ""; return; }
+  document.title = d["장학금명"] + " | 숨은장학금";
+  const home = d["공식홈페이지"];
+  document.getElementById("dwrap").innerHTML = `
+    <button class="back" id="back">← 목록으로</button>
+    <h2>${esc(d["장학금명"])}</h2>
+    <div class="org" style="color:var(--grey)">${esc(d["운영기관"])}</div>
+    <div class="dgrid">
+      <dl>${F.filter(([k]) => d[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(d[k])}</dd>`).join("")}</dl>
+      <aside class="side">
+        <div style="font-size:13px;color:var(--grey)">다음 모집 예상</div>
+        <div class="big num">${esc(whenText(d))}</div>
+        <div style="font-size:14px">${esc(d["지원금액"])}</div>
+        ${home ? `<a class="btn p" href="${esc(home)}" target="_blank" rel="noopener">재단 홈페이지</a>` : ""}
+        <a class="btn${home ? "" : " p"}" href="${esc(d["출처"])}" target="_blank" rel="noopener">원문 공고 보기</a>
+        <p class="note">모집 시기는 지난 공고로 추정했어요. 자격과 일정은 원문 공고에서 꼭 확인하세요. 확인일 ${esc(d["확인일"])}</p>
+      </aside>
+    </div>`;
+  document.getElementById("back").onclick = () => { location.hash = ""; };
+}
+function route() {
+  const m = location.hash.match(/^#s-(\d+)$/);
+  document.getElementById("home").hidden = !!m;
+  document.getElementById("detail").hidden = !m;
+  if (m) { showDetail(m[1]); window.scrollTo(0, 0); } else { document.title = "숨은장학금"; }
+}
+addEventListener("hashchange", route);
+render(); route();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{{name}} 자격 조건·지원 금액·신청 방법 | 숨은장학금</title>
+<meta name="description" content="{{desc}}">
+<link rel="canonical" href="{{url}}">
+<meta property="og:title" content="{{name}} | 숨은장학금">
+<meta property="og:description" content="{{desc}}">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="band">
+  <div class="wrap top">
+    <div><a href="../" style="color:inherit;text-decoration:none"><h1 style="font-size:28px">숨은장학금</h1></a></div>
+  </div>
+</header>
+<main class="band"><div class="wrap">
+  <a class="back" href="../" style="color:var(--ink);font-size:14px">← 전체 장학금 목록</a>
+  <h1 style="font-size:clamp(28px,4vw,42px);margin:12px 0 6px">{{name}}</h1>
+  <div style="color:var(--grey)">{{org}}</div>
+  <div class="dgrid">
+    <dl>{{rows}}</dl>
+    <aside class="side">
+      <div style="font-size:13px;color:var(--grey)">다음 모집 예상</div>
+      <div class="big num">{{when}}</div>
+      <div style="font-size:14px">{{amount}}</div>
+      {{buttons}}
+      <p class="note">모집 시기는 지난 공고로 추정했어요. 자격과 일정은 원문 공고에서 꼭 확인하세요. 확인일 {{checked}}</p>
+    </aside>
+  </div>
+  {{related}}
+</div></main>
+<footer class="band"><div class="wrap">정보는 각 대학 장학 공지와 언론 보도를 바탕으로 정리했어요. 신청 전에 반드시 원문 공고를 확인하세요.</div></footer>
+</body>
+</html>
