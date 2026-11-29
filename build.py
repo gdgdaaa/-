@@ -91,10 +91,19 @@ for m in range(1, 13):
     cal += f'<section class="month pad" id="m{m}" data-m="{m}" data-n="{len(xs)}"><h2>{m}월 <small>{len(xs)}개</small></h2>{items}</section>'
 page(fill(T("calendar.html"), months=cal), "월별 장학금 모집 달력 | 숨은장학금",
      "1월부터 12월까지, 대학생 민간 장학금이 언제 모집하는지 달력으로 확인하세요.", "calendar.html", tab="cal")
-page(T("about.html"), "숨은장학금 소개 | 숨은장학금", "숨은장학금은 잘 알려지지 않은 대학생 민간 장학금을 한곳에 모아 정리하는 서비스입니다.", "about.html", tab="about")
 
 ELIG = [("대상학년", "학년"), ("전공조건", "전공"), ("거주지역조건", "거주 지역"), ("소득조건", "소득"), ("성적조건", "성적"), ("기타조건", "기타")]
 INFO = [("지원성격", "지원 성격"), ("선발인원", "선발 인원"), ("최근모집기간", "최근 모집"), ("다음모집예상", "다음 모집"), ("신청방식", "신청 방법"), ("기관유형", "기관 유형")]
+from urllib.parse import urlparse
+SRCNAME = {"cse.snu.ac.kr": "서울대 컴퓨터공학부 공지", "mse.snu.ac.kr": "서울대 재료공학부 공지", "www.mju.ac.kr": "명지대 장학 공지",
+           "www.yonsei.ac.kr": "연세대 장학 공지", "yonsei.ac.kr": "연세대 장학 공지", "studygov.kr": "장학금 정리 글 (studygov)",
+           "www.inews24.com": "아이뉴스24 기사", "www.newsis.com": "뉴시스 기사", "m.seoul.co.kr": "서울신문 기사", "m.go.seoul.co.kr": "서울신문 기사"}
+def srcname(u):
+    h = urlparse(u).netloc
+    return SRCNAME.get(h, h) + (" (PDF)" if u.lower().endswith(".pdf") else "")
+def srclink(u, label=None):
+    return (f'<a class="srcl" href="{esc(u)}" target="_blank" rel="noopener"><b>{esc(label or srcname(u))}</b>'
+            f'<span>{esc(u)}</span></a>')
 kv = lambda d, F: "".join(f"<li><span>{l}</span><b>{esc(d[k])}</b></li>" for k, l in F if d[k])
 for d in data:
     n = d["번호"]
@@ -107,11 +116,17 @@ for d in data:
     cells = [("지원할 때 학년", grade_label(d["_grades"])), ("소득", d["소득표시"] or "확인 필요"), ("지역", d["지역표시"]), ("성적", d["성적표시"] or "확인 필요")]
     summary = '<div class="sum">' + "".join(f'<div><span>{a}</span><b>{esc(v)}</b></div>' for a, v in cells) + "</div>"
     if d["대상표시"]: summary += f'<p class="tgt">대상: {esc(d["대상표시"])}</p>'
-    body = fill(T("detail.html"), id=esc(n), summary=summary, name=esc(d["장학금명"]), org=esc(d["운영기관"]), elig=kv(d, ELIG), info=kv(d, INFO),
+    src = '<div class="gap"></div><section class="sec pad a-src"><h2>근거 자료</h2><p class="desc">이 장학금 정보는 아래 자료를 보고 정리했어요. 누르면 원문이 열려요.</p><div class="srcs">'
+    src += srclink(d["출처"])
+    if d["공식홈페이지"]: src += srclink(d["공식홈페이지"], d["운영기관"] + " 홈페이지")
+    src += "</div></section>"
+    body = fill(T("detail.html"), src=src, id=esc(n), summary=summary, name=esc(d["장학금명"]), org=esc(d["운영기관"]), elig=kv(d, ELIG), info=kv(d, INFO),
                 when=esc(when(d["_months"])), amount=esc(d["지원금액"]), buttons=btn, related=related)
     page(body, f'{d["장학금명"]} 자격 조건·지원 금액·신청 방법 | 숨은장학금', desc, f"s/{n}.html", base="../")
 
 today = datetime.date.today().isoformat()
+srclist = "".join(f'<li><a class="srcn" href="s/{esc(d["번호"])}.html">{esc(d["장학금명"])}</a>{srclink(d["출처"])}</li>' for d in data)
+page(fill(T("about.html"), srclist=srclist), "숨은장학금 소개 | 숨은장학금", "숨은장학금은 잘 알려지지 않은 대학생 민간 장학금을 한곳에 모아 정리하는 서비스입니다.", "about.html", tab="about")
 urls = [f"{SITE}/", f"{SITE}/list.html", f"{SITE}/calendar.html", f"{SITE}/about.html"] + [f"{SITE}/s/{d['번호']}.html" for d in data]
 (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + "".join(f"  <url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")

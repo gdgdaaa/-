@@ -333,3 +333,18 @@ a.mo{text-decoration:none}
   .row .heart{align-self:start;margin-top:-6px}
   .homep .a-forme ul.list,.homep .a-saved ul.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 }
+/* 근거 자료 링크 */
+.srcs{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.srcl{display:block;padding:14px 16px;border-radius:14px;background:var(--fill);text-decoration:none;color:inherit;min-width:0}
+.srcl b{display:block;font-size:15px;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.srcl span{display:block;font-size:12px;color:var(--grey);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srcl:active{filter:brightness(.95)}
+.srclist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:14px}
+.srclist li{display:flex;flex-direction:column;gap:6px;min-width:0}
+.srcn{font-size:15px;font-weight:700;color:var(--text,#191f28);text-decoration:none}
+@media (min-width:960px){
+  .detailp>.a-src{grid-column:1}
+  .aboutp>.a-list{grid-column:1/-1}
+  .detailp>.a-side{grid-row:2/span 5}
+  .srclist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+}
