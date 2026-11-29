@@ -154,3 +154,20 @@ a.mo{text-decoration:none}
 .sum b{display:block;font-size:16px;font-weight:800;margin-top:4px;line-height:1.35}
 .tgt{margin:10px 0 0;font-size:14px;font-weight:600;color:#6b46c1;background:#f3effd;border-radius:12px;padding:10px 12px}
 @media(max-width:360px){.mef{grid-template-columns:1fr}}
+/* D-day 배지 */
+.dd{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800;line-height:1;padding:5px 8px;border-radius:7px;margin-bottom:6px}
+.dd em{font-style:normal;font-weight:600;font-size:11px;opacity:.75}
+.dd.open{background:#ffeeee;color:#f04452}
+.dd.est-open{background:#fff4e5;color:#e57a00}
+.dd.soon{background:var(--blue-soft);color:var(--blue)}
+.dd.none{background:var(--fill);color:var(--grey)}
+.dd.big{font-size:16px;padding:8px 12px;border-radius:10px;margin:14px 0 0}
+.ddnote{font-size:13px;color:var(--grey);margin:8px 0 0}
+.row{grid-template-columns:minmax(0,1fr) 16px}
+.row h3{font-size:17px}
+.row .amt{font-size:15px;margin-top:2px}
+.sortrow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.tog{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:8px 12px;background:var(--fill);color:var(--sub);cursor:pointer}
+.tog[aria-pressed=true]{background:#ffeeee;color:#f04452}
+.seg.sm{background:var(--fill)}
+.seg.sm button{padding:7px 12px;font-size:13px}

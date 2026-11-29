@@ -9,7 +9,7 @@
     <div class="org">{{org}}</div>
     <h1>{{name}}</h1>
     <div class="money">{{amount}}</div>
-    <span class="badge">다음 모집 {{when}}</span>
+    <div id="ddb" data-id="{{id}}"><span class="badge">다음 모집 {{when}}</span></div>
   </section>
   <section class="pad" style="padding-bottom:24px">
     <h2 class="sumh">한눈에 보는 신청 요건</h2>
@@ -33,5 +33,18 @@
 
   <div class="dock pad">{{buttons}}</div>
 </div>
+<script>window.DATA = __DATA__;</script>
+<script src="../app.js"></script>
+<script>
+{
+  const box = document.getElementById("ddb"), d = BY_ID[box.dataset.id];
+  if (d) {
+    const st = status(d);
+    const w = (d._win || []).map(([s, e]) => `${s.slice(5).replace("-", ".")}~${e.slice(5).replace("-", ".")}`).join(", ");
+    box.innerHTML = badge(st).replace('class="dd', 'class="dd big') + (w ? `<p class="ddnote">지난 모집 기간 ${esc(w)}${st.est ? " · 올해도 비슷한 시기로 예상해요" : ""}</p>` : "");
+  }
+  enhanceRows();
+}
+</script>
 </body>
 </html>

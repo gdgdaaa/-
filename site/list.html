@@ -23,6 +23,7 @@
   <section class="sec pad" style="padding-top:8px">
     <div class="chips" id="chips"></div>
     <div class="chips" id="months"></div>
+    <div class="sortrow"><button type="button" class="tog" id="openonly" aria-pressed="false">지금 신청 가능만</button><div class="seg sm" id="sort"><button type="button" data-s="due" aria-pressed="true">임박순</button><button type="button" data-s="amt" aria-pressed="false">지원금 많은순</button></div></div>
     <p id="count"></p>
     <ul class="list" id="list">{{all}}</ul>
   </section>
@@ -34,7 +35,7 @@
 <script>
 {
   const P = new URLSearchParams(location.search);
-  const st = {q: P.get("q") || "", region: P.get("region") || "전체", kind: P.get("kind") || "전체", via: P.get("via") || "전체", month: +P.get("m") || 0};
+  const st = {sort: P.get("sort") || "due", open: P.get("open") === "1", q: P.get("q") || "", region: P.get("region") || "전체", kind: P.get("kind") || "전체", via: P.get("via") || "전체", month: +P.get("m") || 0};
   const q = document.getElementById("q"); q.value = st.q;
   const me = loadMe();
   const gradeBox = document.getElementById("me-grade"), incSel = document.getElementById("me-inc"), regSel = document.getElementById("me-region");
@@ -60,22 +61,25 @@
     if (st.via !== "전체" && d._via !== st.via) return false;
     if (st.month && !d._months.includes(st.month)) return false;
     if (!fits(d, me)) return false;
+    if (st.open && status(d).type !== "open") return false;
     if (st.q) { const h = Object.values(d).join(" ").toLowerCase(); if (!st.q.toLowerCase().split(/\s+/).every(w => h.includes(w))) return false; }
     return true;
   };
   const sync = () => {
     const u = new URLSearchParams();
     if (st.q) u.set("q", st.q); if (st.region !== "전체") u.set("region", st.region);
-    if (st.kind !== "전체") u.set("kind", st.kind); if (st.via !== "전체") u.set("via", st.via); if (st.month) u.set("m", st.month);
+    if (st.kind !== "전체") u.set("kind", st.kind); if (st.via !== "전체") u.set("via", st.via); if (st.month) u.set("m", st.month); if (st.sort !== "due") u.set("sort", st.sort); if (st.open) u.set("open", "1");
     try { history.replaceState(null, "", u.toString() ? "?" + u : location.pathname); } catch (e) {}
   };
   function render() {
     const all = st.region === "전체" && st.kind === "전체" && st.via === "전체";
     document.getElementById("chips").innerHTML = CH.map(c => c ? `<button class="chip" data-k="${c[0]}" data-v="${esc(c[1])}" aria-pressed="${c[1] === "전체" ? all : st[c[0]] === c[1]}">${esc(c[2])}</button>` : "<hr>").join("");
     document.getElementById("months").innerHTML = `<button class="chip sm" data-m="0" aria-pressed="${!st.month}">모든 달</button>` + ORDER.map(m => `<button class="chip sm" data-m="${m}" aria-pressed="${st.month === m}">${m}월</button>`).join("");
-    const list = DATA.filter(match).sort((a, b) => rank(a) - rank(b));
-    document.getElementById("count").textContent = `${list.length}개 장학금` + (st.month ? ` · ${st.month}월 모집 예상` : " · 다음 모집이 가까운 순") + (me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet ? " · 내 조건 적용" : "");
-    document.getElementById("list").innerHTML = list.length ? list.map(rowHTML).join("") : `<li class="empty">조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요.</li>`;
+    const list = DATA.filter(match).sort(st.sort === "amt" ? (a, b) => (b._amt ?? -1) - (a._amt ?? -1) || rank(a) - rank(b) : (a, b) => rank(a) - rank(b));
+    document.querySelectorAll("#sort button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === st.sort));
+    document.getElementById("openonly").setAttribute("aria-pressed", st.open);
+    document.getElementById("count").textContent = `${list.length}개 장학금` + (st.month ? ` · ${st.month}월 모집 예상` : "") + (st.sort === "amt" ? " · 지원금 많은순" : " · 마감·오픈 임박순") + (me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet ? " · 내 조건 적용" : "");
+    document.getElementById("list").innerHTML = list.length ? list.map(rowHTML).join("") : `<li class="empty">${st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`;
     sync();
   }
   document.getElementById("chips").addEventListener("click", e => {
@@ -88,6 +92,8 @@
     const b = e.target.closest(".chip"); if (!b) return;
     const m = +b.dataset.m; st.month = st.month === m ? 0 : m; render();
   });
+  document.getElementById("sort").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { st.sort = b.dataset.s; render(); } });
+  document.getElementById("openonly").addEventListener("click", () => { st.open = !st.open; render(); });
   q.addEventListener("input", () => { st.q = q.value.trim(); render(); });
   render();
   const on = document.querySelector('#months [aria-pressed="true"]'); if (on && st.month) on.scrollIntoView({inline: "center", block: "nearest"});

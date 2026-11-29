@@ -4,15 +4,55 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const NOW = new Date().getMonth() + 1;
 const ORDER = Array.from({length: 12}, (_, i) => (NOW - 1 + i) % 12 + 1);
 const firstMonth = d => d._months.length ? d._months.reduce((a, b) => ORDER.indexOf(a) <= ORDER.indexOf(b) ? a : b) : 0;
-const rank = d => d._months.length ? ORDER.indexOf(firstMonth(d)) : 99;
+const rank = d => status(d).key;
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
-function rowHTML(d) {
-  const fm = firstMonth(d);
-  const sub = [d["운영기관"], ...d._kind].join(" · ");
+// 남은 기간 계산: 지난 모집 기간을 해마다 같은 날짜로 반복된다고 보고 가장 가까운 기간을 찾아요
+const DAY = 864e5;
+const TODAY = (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
+const parseD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const shift = (dt, k) => new Date(dt.getFullYear() + k, dt.getMonth(), dt.getDate());
+function status(d) {
+  let best = null;
+  for (const [s0, e0] of d._win || []) {
+    for (let k = 0; k < 4; k++) {
+      const s = shift(parseD(s0), k), e = shift(parseD(e0), k);
+      if (e < TODAY) continue;
+      const open = s <= TODAY;
+      const c = open ? {type: "open", est: k > 0, days: Math.round((e - TODAY) / DAY)} : {type: "soon", est: k > 0, days: Math.round((s - TODAY) / DAY)};
+      c.key = open ? c.days - 1000 : c.days;
+      if (!best || c.key < best.key) best = c;
+      break;
+    }
+  }
+  if (best) return best;
+  if (d._months.length) {
+    const fm = firstMonth(d), gap = (fm - NOW + 12) % 12;
+    return {type: "month", est: true, month: fm, gap, key: gap * 30 + 15};
+  }
+  return {type: "none", key: 9999};
+}
+function badge(st) {
+  if (st.type === "open") {
+    const t = st.days === 0 ? "오늘 마감" : `마감 D-${st.days}`;
+    return st.est ? `<span class="dd est-open">${t}<em>예상</em></span>` : `<span class="dd open">${t}</span>`;
+  }
+  if (st.type === "soon") return `<span class="dd soon">열리기까지 D-${st.days}${st.est ? "<em>예상</em>" : ""}</span>`;
+  if (st.type === "month") return `<span class="dd soon">${st.gap === 0 ? "이번 달" : st.gap === 1 ? "다음 달" : st.month + "월"} 모집 예상</span>`;
+  return `<span class="dd none">일정 확인 필요</span>`;
+}
+const BY_ID = Object.fromEntries(DATA.map(d => [d["번호"], d]));
+function rowHTML(d, href) {
+  const st = status(d);
+  href = href || `s/${esc(d["번호"])}.html`;
   const req = d._chips.map(([k, v]) => `<span class="rq ${k}">${esc(v)}</span>`).join("");
-  return `<li class="row"><div class="ic${fm === NOW ? " now" : ""}">${fm ? `${fm}<small>월</small>` : "수시"}</div>
-    <div><h3><a href="s/${esc(d["번호"])}.html">${esc(d["장학금명"])}</a></h3>
-    <div class="sub">${esc(sub)}</div><div class="amt">${esc(d["지원금액"])}</div><div class="req">${req}</div></div>${CHEV}</li>`;
+  return `<li class="row" data-id="${esc(d["번호"])}"><div>${badge(st)}<h3><a href="${href}">${esc(d["장학금명"])}</a></h3>
+    <div class="amt">${esc(d["지원금액"])}</div><div class="req">${req}</div></div>${CHEV}</li>`;
+}
+// 서버에서 만든 목록(달력, 상세의 관련 장학금)을 같은 모양으로 바꿔요
+function enhanceRows(root) {
+  (root || document).querySelectorAll("li.row[data-href]").forEach(li => {
+    const d = BY_ID[li.dataset.id]; if (d) li.outerHTML = rowHTML(d, li.dataset.href);
+  });
 }
 
 // 내 조건 (이 브라우저에만 저장)

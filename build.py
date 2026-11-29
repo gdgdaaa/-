@@ -38,6 +38,10 @@ data = []
 for r in csv.DictReader(open(ROOT / "data" / "scholarships.csv", encoding="utf-8-sig")):
     d = dict(r)
     d["_region"] = r["지역"] or region(r["거주지역조건"]); d["_months"] = months(r["다음모집예상"])
+    d["_win"] = []
+    for y1, m1, d1, y2, m2, d2 in re.findall(r"(\d{4})\.(\d{1,2})\.(\d{1,2})~(?:(\d{4})\.)?(\d{1,2})\.(\d{1,2})", r["최근모집기간"]):
+        d["_win"].append([f"{y1}-{int(m1):02d}-{int(d1):02d}", f"{y2 or y1}-{int(m2):02d}-{int(d2):02d}"])
+    d["_amt"] = int(r["연간지원액"]) if r["연간지원액"].strip() else None
     d["_grades"] = [int(x) for x in r["요건학년"].split(",") if x.strip()]
     d["_cap"] = int(r["소득상한"]) if r["소득상한"].strip() else None
     d["_chips"] = [["g", grade_label(d["_grades"])]] + [[k, r[c]] for k, c in (("i", "소득표시"), ("r", "지역표시"), ("s", "성적표시"), ("t", "대상표시")) if r[c]]
@@ -49,9 +53,8 @@ CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 def row(x, href, fm=None):
     if fm is None: fm = x["_months"][0] if x["_months"] else 0
-    sub = " · ".join([x["운영기관"]] + x["_kind"])
-    return (f'<li class="row"><div class="ic">{f"{fm}<small>월</small>" if fm else "수시"}</div>'
-            f'<div><h3><a href="{href}">{esc(x["장학금명"])}</a></h3><div class="sub">{esc(sub)}</div>'
+    return (f'<li class="row" data-id="{esc(x["번호"])}" data-href="{href}"><div class="ic">{f"{fm}<small>월</small>" if fm else "수시"}</div>'
+            f'<div><h3><a href="{href}">{esc(x["장학금명"])}</a></h3>'
             f'<div class="amt">{esc(x["지원금액"])}</div>{chips(x)}</div>{CHEV}</li>')
 
 def fill(t, **kw):
@@ -99,7 +102,7 @@ for d in data:
     cells = [("지원할 때 학년", grade_label(d["_grades"])), ("소득", d["소득표시"] or "확인 필요"), ("지역", d["지역표시"]), ("성적", d["성적표시"] or "확인 필요")]
     summary = '<div class="sum">' + "".join(f'<div><span>{a}</span><b>{esc(v)}</b></div>' for a, v in cells) + "</div>"
     if d["대상표시"]: summary += f'<p class="tgt">대상: {esc(d["대상표시"])}</p>'
-    body = fill(T("detail.html"), summary=summary, name=esc(d["장학금명"]), org=esc(d["운영기관"]), elig=kv(d, ELIG), info=kv(d, INFO),
+    body = fill(T("detail.html"), id=esc(n), summary=summary, name=esc(d["장학금명"]), org=esc(d["운영기관"]), elig=kv(d, ELIG), info=kv(d, INFO),
                 when=esc(when(d["_months"])), amount=esc(d["지원금액"]), buttons=btn, related=related)
     page(body, f'{d["장학금명"]} 자격 조건·지원 금액·신청 방법 | 숨은장학금', desc, f"s/{n}.html", base="../")
 

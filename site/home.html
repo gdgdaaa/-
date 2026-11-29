@@ -39,7 +39,7 @@
   <div class="gap"></div>
 
   <section class="sec pad">
-    <div class="sechead"><h2>곧 열리는 장학금</h2><a href="list.html">전체 보기</a></div>
+    <div class="sechead"><h2>마감·오픈 임박</h2><a href="list.html">전체 보기</a></div>
     <ul class="list" id="soon">{{soon}}</ul>
   </section>
 
@@ -60,7 +60,7 @@
   document.getElementById("t-tuition").textContent = n(d => d._kind.includes("등록금"));
   document.getElementById("t-local").textContent = n(d => d._region !== "전국");
   document.getElementById("t-self").textContent = n(d => d._via === "개인 신청");
-  document.getElementById("soon").innerHTML = DATA.filter(d => d._months.length).sort((a, b) => rank(a) - rank(b)).slice(0, 5).map(rowHTML).join("");
+  document.getElementById("soon").innerHTML = DATA.filter(d => status(d).type !== "none").sort((a, b) => rank(a) - rank(b)).slice(0, 5).map(rowHTML).join("");
 }
 </script>
 </body>

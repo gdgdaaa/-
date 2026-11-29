@@ -13,6 +13,8 @@
   <footer class="pad">모집 시기는 추정값이에요. 신청 전에 반드시 원문 공고를 확인하세요.</footer>
 </div>
 {{tabbar}}
+<script>window.DATA = __DATA__;</script>
+<script src="app.js"></script>
 <script>
 {
   // 이번 달부터 보이도록 순서를 바꾸고, 이번 달을 표시
@@ -20,6 +22,7 @@
   const secs = [...cal.querySelectorAll(".month")];
   secs.sort((a, b) => ((+a.dataset.m - now + 12) % 12) - ((+b.dataset.m - now + 12) % 12)).forEach(s => cal.appendChild(s));
   const cur = cal.querySelector(`.month[data-m="${now}"]`); if (cur) { cur.classList.add("now"); cur.querySelectorAll(".ic").forEach(i => i.classList.add("now")); }
+  enhanceRows(cal);
   document.getElementById("jump").innerHTML = secs.map(s => `<a class="chip sm${+s.dataset.m === now ? " cur" : ""}" href="#m${s.dataset.m}">${s.dataset.m}월 ${s.dataset.n}개</a>`).join("");
 }
 </script>
