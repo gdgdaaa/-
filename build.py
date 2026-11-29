@@ -61,11 +61,16 @@ def fill(t, **kw):
     for k, v in kw.items(): t = t.replace("{{" + k + "}}", v)
     return t
 
+import hashlib
+VER = {f: hashlib.md5((ROOT / "site" / f).read_bytes()).hexdigest()[:8] for f in ("style.css", "app.js")}
+
 def page(body, title, desc, path, base="", tab=None):
     tabbar = "" if tab is None else fill(T("_tabbar.html"), base=base or "./",
         **{f"on_{k}": ("on" if k == tab else "") for k in ("home", "list", "cal", "about")})
     head = fill(T("_head.html"), title=esc(title), desc=esc(desc), canonical=f"{SITE}/{path}", base=base)
     out = head + fill(body, tabbar=tabbar, count=COUNT, checked=esc(CHECKED)).replace("__DATA__", JSON)
+    # 파일이 바뀌면 주소도 바뀌게 해서 휴대폰에 남은 옛 디자인 파일을 쓰지 않게 해요
+    out = out.replace('style.css"', f'style.css?v={VER["style.css"]}"').replace('app.js"', f'app.js?v={VER["app.js"]}"')
     f = DIST / path if path else DIST / "index.html"
     f.parent.mkdir(parents=True, exist_ok=True); f.write_text(out, encoding="utf-8")
 
