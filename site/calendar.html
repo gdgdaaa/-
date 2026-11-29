@@ -4,26 +4,135 @@
     <a class="brand" href="./"><i></i>숨은장학금</a>
     <small>장학금 {{count}}개</small>
   </div>
-  <section class="a-hero hero pad">
-    <h1 style="font-size:24px">모집 달력</h1>
-    <p class="lede">장학금이 다음에 열릴 것으로 예상되는 달이에요. 지난 모집 일정을 바탕으로 추정했어요.</p>
-    <div class="chips" id="jump"></div>
+
+  <section class="a-cal sec pad">
+    <div class="calhead">
+      <h1 id="ym" class="num"></h1>
+      <div class="calnav">
+        <button type="button" id="today">오늘</button>
+        <button type="button" id="prev" aria-label="이전 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+        <button type="button" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <div class="legend"><span><i class="lg s"></i>모집 시작</span><span><i class="lg e"></i>마감</span><span><i class="lg h"></i>급해요</span><span class="muted">지난해 일정으로 예상한 날짜예요</span></div>
+    <div class="wk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+    <div class="grid" id="grid"></div>
   </section>
-  <div id="cal">{{months}}</div>
-  <footer class="pad">모집 시기는 추정값이에요. 신청 전에 반드시 원문 공고를 확인하세요.</footer>
+
+  <div class="gap"></div>
+
+  <section class="a-day sec pad">
+    <h2 id="dtitle"></h2>
+    <ul class="list" id="dlist"></ul>
+  </section>
+
+  <div class="gap"></div>
+
+  <section class="a-mon sec pad">
+    <h2 id="mtitle"></h2>
+    <p class="desc">정확한 날짜가 공개되지 않아 달만 알 수 있는 장학금이에요.</p>
+    <ul class="list" id="mlist"></ul>
+  </section>
+
+  <div class="gap"></div>
+
+  <section class="a-all sec pad">
+    <details class="allm"><summary>월별 목록으로 보기</summary><div id="cal">{{months}}</div></details>
+  </section>
+
+  <footer class="pad">모집 날짜는 지난 공고 일정으로 추정한 값이에요. 신청 전에 반드시 원문 공고를 확인하세요.</footer>
 </div>
 {{tabbar}}
 <script>window.DATA = __DATA__;</script>
 <script src="app.js"></script>
 <script>
 {
-  // 이번 달부터 보이도록 순서를 바꾸고, 이번 달을 표시
-  const now = new Date().getMonth() + 1, cal = document.getElementById("cal");
-  const secs = [...cal.querySelectorAll(".month")];
-  secs.sort((a, b) => ((+a.dataset.m - now + 12) % 12) - ((+b.dataset.m - now + 12) % 12)).forEach(s => cal.appendChild(s));
-  const cur = cal.querySelector(`.month[data-m="${now}"]`); if (cur) { cur.classList.add("now"); cur.querySelectorAll(".ic").forEach(i => i.classList.add("now")); }
-  enhanceRows(cal);
-  document.getElementById("jump").innerHTML = secs.map(s => `<a class="chip sm${+s.dataset.m === now ? " cur" : ""}" href="#m${s.dataset.m}">${s.dataset.m}월 ${s.dataset.n}개</a>`).join("");
+  // 각 장학금의 모집 기간을 해마다 반복된다고 보고 달력에 펼쳐요 (올해 공고 = 실제, 그 뒤 = 예상)
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const WINS = [];
+  DATA.forEach(d => (d._win || []).forEach(([s0, e0]) => {
+    for (let k = -1; k <= 2; k++) WINS.push({d, s: shift(parseD(s0), k), e: shift(parseD(e0), k), est: k !== 0});
+  }));
+  const P = new URLSearchParams(location.search);
+  let y = TODAY.getFullYear(), m = TODAY.getMonth(), sel = iso(TODAY);
+  if (/^\d{4}-\d{2}$/.test(P.get("ym") || "")) { const [a, b] = P.get("ym").split("-").map(Number); y = a; m = b - 1; sel = ""; }
+  const grid = document.getElementById("grid");
+  const hot = w => {
+    if (w.e < TODAY) return false;
+    const open = w.s <= TODAY;
+    return open ? (w.e - TODAY) / DAY <= URGENT_CLOSE : (w.s - TODAY) / DAY <= URGENT_OPEN;
+  };
+  function eventsOn(dt) {
+    const t = +dt, out = [];
+    for (const w of WINS) {
+      if (+w.s === t) out.push({w, kind: "s"});
+      if (+w.e === t) out.push({w, kind: "e"});
+    }
+    return out;
+  }
+  function render() {
+    document.getElementById("ym").textContent = `${y}년 ${m + 1}월`;
+    const first = new Date(y, m, 1), start = new Date(y, m, 1 - first.getDay());
+    const weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
+    let html = "";
+    for (let i = 0; i < weeks * 7; i++) {
+      const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const ev = eventsOn(dt), out = dt.getMonth() !== m, k = iso(dt);
+      const pills = ev.slice(0, 3).map(({w, kind}) => `<span class="pill ${kind}${hot(w) ? " hot" : ""}">${kind === "s" ? "시작" : "마감"} ${esc(w.d["장학금명"])}</span>`).join("");
+      const dots = ev.slice(0, 4).map(({w, kind}) => `<i class="dot ${kind}${hot(w) ? " hot" : ""}"></i>`).join("");
+      html += `<button type="button" class="cell${out ? " out" : ""}${+dt === +TODAY ? " today" : ""}${k === sel ? " sel" : ""}${dt.getDay() === 0 ? " sun" : ""}" data-d="${k}">
+        <b>${dt.getDate()}</b><span class="pills">${pills}${ev.length > 3 ? `<span class="more">+${ev.length - 3}</span>` : ""}</span><span class="dots">${dots}</span></button>`;
+    }
+    grid.innerHTML = html;
+    renderDay(); renderMonthOnly();
+    try { history.replaceState(null, "", `?ym=${y}-${String(m + 1).padStart(2, "0")}`); } catch (e) {}
+  }
+  function renderDay() {
+    const title = document.getElementById("dtitle"), list = document.getElementById("dlist");
+    if (!sel) {
+      // 날짜를 고르지 않았으면 이 달에 시작하거나 마감하는 장학금 전체
+      const a = new Date(y, m, 1), b = new Date(y, m + 1, 0);
+      const ws = WINS.filter(w => (w.s >= a && w.s <= b) || (w.e >= a && w.e <= b));
+      const seen = new Set(), rows = [];
+      ws.sort((p, q) => p.s - q.s).forEach(w => { if (!seen.has(w.d["번호"])) { seen.add(w.d["번호"]); rows.push(w); } });
+      title.innerHTML = `${m + 1}월에 시작·마감하는 장학금 <small>${rows.length}개</small>`;
+      list.innerHTML = rows.length ? rows.map(w => winRow(w)).join("") : `<li class="empty">이 달에는 날짜가 정해진 장학금이 없어요.</li>`;
+      return;
+    }
+    const dt = parseD(sel);
+    const ev = eventsOn(dt);
+    const during = WINS.filter(w => w.s < dt && w.e > dt);
+    title.innerHTML = `${dt.getMonth() + 1}월 ${dt.getDate()}일 <small>${ev.length ? `시작·마감 ${ev.length}개` : "시작·마감 없음"}</small>`;
+    let h = ev.map(({w, kind}) => winRow(w, kind)).join("");
+    if (during.length) h += `<li class="subh">이날 모집 중</li>` + during.map(w => winRow(w)).join("");
+    list.innerHTML = h || `<li class="empty">이날 시작하거나 마감하는 장학금이 없어요.</li>`;
+  }
+  const md = d => `${d.getMonth() + 1}.${d.getDate()}`;
+  function winRow(w, kind) {
+    const tag = kind === "s" ? `<span class="dd ${hot(w) ? "hot" : "soon"}">이날 모집 시작</span>` : kind === "e" ? `<span class="dd ${hot(w) ? "hot" : "open"}">이날 마감</span>` : "";
+    const req = w.d._chips.map(([k, v]) => `<span class="rq ${k}">${esc(v)}</span>`).join("");
+    return `<li class="row${hot(w) ? " urgent" : ""}"><div>${tag || badge(status(w.d))}<h3><a href="s/${esc(w.d["번호"])}.html">${esc(w.d["장학금명"])}</a></h3>
+      <div class="amt">${esc(w.d["지원금액"])}</div><div class="period">${w.est ? "예상 " : ""}모집 기간 ${md(w.s)} ~ ${md(w.e)}</div><div class="req">${req}</div></div>${CHEV}</li>`;
+  }
+  function renderMonthOnly() {
+    const xs = DATA.filter(d => !(d._win || []).length && d._months.includes(m + 1));
+    document.getElementById("mtitle").innerHTML = `${m + 1}월 모집 예상 <small>날짜 미정 ${xs.length}개</small>`;
+    document.getElementById("mlist").innerHTML = xs.length ? xs.map(d => rowHTML(d)).join("") : `<li class="empty">이 달에 날짜 미정인 장학금은 없어요.</li>`;
+  }
+  grid.addEventListener("click", e => {
+    const c = e.target.closest(".cell"); if (!c) return;
+    const dt = parseD(c.dataset.d);
+    if (dt.getMonth() !== m) { y = dt.getFullYear(); m = dt.getMonth(); }
+    sel = sel === c.dataset.d ? "" : c.dataset.d;
+    render();
+    if (sel && matchMedia("(max-width:959px)").matches) document.getElementById("dtitle").scrollIntoView({behavior: "smooth", block: "start"});
+  });
+  const go = n => { const d = new Date(y, m + n, 1); y = d.getFullYear(); m = d.getMonth(); sel = ""; render(); };
+  document.getElementById("prev").onclick = () => go(-1);
+  document.getElementById("next").onclick = () => go(1);
+  document.getElementById("today").onclick = () => { y = TODAY.getFullYear(); m = TODAY.getMonth(); sel = iso(TODAY); render(); };
+  render();
+  enhanceRows(document.getElementById("cal"));
 }
 </script>
 </body>
