@@ -26,6 +26,7 @@
     <div class="chips" id="chips"></div>
     <div class="chips" id="months"></div>
     <div class="sortrow"><div class="togs"><button type="button" class="tog" id="openonly" aria-pressed="false">지금 신청 가능만</button><button type="button" class="tog sv" id="savedonly" aria-pressed="false">♥ 찜한 것</button></div><div class="seg sm" id="sort"><button type="button" data-s="due" aria-pressed="true">임박순</button><button type="button" data-s="amt" aria-pressed="false">지원금 많은순</button></div></div>
+    <details class="more" id="more"><summary>조건 더 걸러보기<em id="morecnt"></em></summary><div id="moreg"></div><button type="button" class="moreclr" id="moreclr">조건 모두 지우기</button></details>
     <p id="count"></p>
     <ul class="list" id="list">{{all}}</ul>
   </section>
@@ -62,6 +63,11 @@
   regSel.addEventListener("change", () => { const v = regSel.value; me.regionSet = v === "__other"; me.region = v === "__other" ? "" : v; saveMe(me); drawMe(); render(); });
   document.getElementById("meclear").addEventListener("click", () => { for (const k in me) delete me[k]; saveMe(me); drawMe(); render(); });
   drawMe();
+  const FG = [["major", "내 전공 계열", "고른 계열을 받을 수 있는 장학금만 보여요. 전공 무관 장학금도 포함돼요.", "any", ["이공계", "인문·사회", "예체능", "의약·보건", "농업"]],
+    ["fam", "우리 집 상황", "해당하는 상황을 위한 장학금을 보여줘요.", "any", ["기초·차상위", "한부모", "다자녀", "다문화", "장애", "보훈·유공자", "자립준비청년", "북한이탈", "사고 유가족"]],
+    ["sel", "뽑는 방식", "공고에 적힌 내용 기준이에요.", "all", ["면접 없음", "추천서 없이 신청", "성적 안 봄", "소득 안 봄", "다른 장학금과 중복 가능"]],
+    ["sup", "지원 내용", "", "all", ["연 500만원 이상", "여러 학기 계속 지원", "해외·교환"]]];
+  const F = Object.fromEntries(FG.map(([k]) => [k, new Set((P.get(k) || "").split(",").filter(Boolean))]));
   const CH = [["region","전체","전체"],["region","전국 대상","전국"],["region","지역 장학회","지역 주민·출신"],null,["kind","등록금","등록금"],["kind","생활비","생활비"],null,["via","개인 신청","직접 신청"],["via","학교 경유","학교 추천 필요"],null,["school","고등학생","고등학생도 가능"]];
   const match = d => {
     if (st.region === "전국 대상" && d._region !== "전국") return false;
@@ -73,13 +79,15 @@
     if (!fits(d, me)) return false;
     if (st.open && status(d).type !== "open") return false;
     if (st.saved && !isSaved(d["번호"])) return false;
+    for (const [k, , , mode] of FG) { const sel = [...F[k]]; if (!sel.length) continue; const t = d._tags[k] || [];
+      if (mode === "any" ? !sel.some(x => t.includes(x)) : !sel.every(x => t.includes(x))) return false; }
     if (st.q) { const h = Object.values(d).join(" ").toLowerCase(); if (!st.q.toLowerCase().split(/\s+/).every(w => h.includes(w))) return false; }
     return true;
   };
   const sync = () => {
     const u = new URLSearchParams();
     if (st.q) u.set("q", st.q); if (st.region !== "전체") u.set("region", st.region);
-    if (st.kind !== "전체") u.set("kind", st.kind); if (st.via !== "전체") u.set("via", st.via); if (st.school !== "전체") u.set("school", st.school); if (st.month) u.set("m", st.month); if (st.sort !== "due") u.set("sort", st.sort); if (st.open) u.set("open", "1"); if (st.saved) u.set("saved", "1");
+    if (st.kind !== "전체") u.set("kind", st.kind); if (st.via !== "전체") u.set("via", st.via); if (st.school !== "전체") u.set("school", st.school); if (st.month) u.set("m", st.month); if (st.sort !== "due") u.set("sort", st.sort); if (st.open) u.set("open", "1"); if (st.saved) u.set("saved", "1"); for (const k in F) if (F[k].size) u.set(k, [...F[k]].join(","));
     try { history.replaceState(null, "", u.toString() ? "?" + u : location.pathname); } catch (e) {}
   };
   function render() {
@@ -90,6 +98,12 @@
     document.querySelectorAll("#sort button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === st.sort));
     document.getElementById("openonly").setAttribute("aria-pressed", st.open);
     document.getElementById("savedonly").setAttribute("aria-pressed", st.saved);
+    const nF = Object.values(F).reduce((a, x) => a + x.size, 0);
+    document.getElementById("morecnt").textContent = nF ? ` ${nF}개 적용` : "";
+    document.getElementById("moreg").innerHTML = FG.map(([k, t, note, , opts]) => {
+      const cnt = o => DATA.filter(d => (d._tags[k] || []).includes(o)).length;
+      return `<div class="fg"><b>${t}</b>${note ? `<small>${note}</small>` : ""}<div class="chips wrap">${opts.filter(o => cnt(o)).map(o => `<button type="button" class="chip sm" data-g="${k}" data-o="${esc(o)}" aria-pressed="${F[k].has(o)}">${esc(o)}</button>`).join("")}</div></div>`;
+    }).join("");
     document.getElementById("count").textContent = `${list.length}개 장학금` + (st.month ? ` · ${st.month}월 모집 예상` : "") + (st.saved ? " · 찜한 것" : "") + (st.sort === "amt" ? " · 지원금 많은순" : " · 마감·오픈 임박순") + (me.level || me.born || me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet ? " · 내 조건 적용" : "");
     document.getElementById("list").innerHTML = list.length ? list.map(rowHTML).join("") : `<li class="empty">${st.saved ? "찜한 장학금이 없어요.<br>목록에서 하트를 눌러 모아보세요." : st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`;
     sync();
@@ -106,6 +120,9 @@
   });
   document.getElementById("sort").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { st.sort = b.dataset.s; render(); } });
   document.getElementById("openonly").addEventListener("click", () => { st.open = !st.open; render(); });
+  document.getElementById("moreg").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; const S = F[b.dataset.g], o = b.dataset.o; S.has(o) ? S.delete(o) : S.add(o); render(); });
+  document.getElementById("moreclr").addEventListener("click", () => { for (const k in F) F[k].clear(); render(); });
+  if (Object.values(F).some(x => x.size)) document.getElementById("more").open = true;
   document.getElementById("savedonly").addEventListener("click", () => { st.saved = !st.saved; render(); });
   document.addEventListener("saved-change", () => { if (st.saved) render(); });
   q.addEventListener("input", () => { st.q = q.value.trim(); render(); });

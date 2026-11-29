@@ -27,6 +27,37 @@ def grade_label(g):
     if g == [2, 3, 4]: return "2학년 이상"
     if len(g) > 1: return f"{g[0]}~{g[-1]}학년"
     return f"{g[0]}학년"
+MAJ = [("이공계", r"이공|공학|공과|이과|과학|전기|엔지니어|반도체|AI|인공지능|화학|화공|물리|생명|신소재|재료|로봇|에너지"),
+       ("인문·사회", r"인문|사회|상경|문과"), ("예체능", r"예체능|음악|발레|무용|미술"),
+       ("의약·보건", r"의생명|의학|의료|의대|수의|약대|간호|보건"), ("농업", r"농학|농업")]
+def tags(d, r):
+    T = {}
+    m = r["전공조건"]
+    pm = re.search(r"\(([^)]*제외[^)]*)\)", m)
+    if pm: neg, pos = pm.group(1), m.replace(pm.group(0), "")
+    else:
+        segs = re.split(r"[,/]", m)
+        neg = " ".join(x for x in segs if "제외" in x); pos = " ".join(x for x in segs if "제외" not in x)
+    hit = [k for k, p in MAJ if re.search(p, pos) and not re.search(r"우대", pos)]
+    T["major"] = hit if hit else [k for k, p in MAJ if not re.search(p, neg)]
+    txt = " ".join(r[c] for c in ("기타조건", "소득조건", "대상표시", "소득표시"))
+    fam = [("기초·차상위", r"기초|차상위|수급"), ("한부모", r"한부모|결손"), ("다자녀", r"다자녀"), ("다문화", r"다문화"), ("장애", r"장애"),
+           ("보훈·유공자", r"유공자|보훈|4·3|직업군인"), ("자립준비청년", r"자립준비"), ("북한이탈", r"북한이탈|탈북"), ("사고 유가족", r"사고로 사망")]
+    T["fam"] = [k for k, p in fam if re.search(p, txt)]
+    allx = " ".join(r.values())
+    sel = []
+    if not re.search(r"면접|인터뷰", allx): sel.append("면접 없음")
+    if re.search(r"중복 가능|이중수혜 가능|수혜자도 지원 가능", allx): sel.append("다른 장학금과 중복 가능")
+    if "성적 무관" in r["성적표시"] or r["성적조건"].strip() in ("없음", "무관"): sel.append("성적 안 봄")
+    if re.search(r"^(없음|제한 없음|소득 무관)", r["소득조건"].strip()) or r["소득표시"] == "소득 무관": sel.append("소득 안 봄")
+    if d["_via"] == "개인 신청" and not re.search(r"추천", r["신청방식"] + r["기타조건"]): sel.append("추천서 없이 신청")
+    T["sel"] = sel
+    sup = []
+    if re.search(r"교환|해외|콩쿠르", allx): sup.append("해외·교환")
+    if re.search(r"졸업까지|졸업 시까지|최대 \d+학기|최대 3년|2년간|2년 과정|계속 지원|\d학기\)", r["지원금액"] + r["기타조건"]): sup.append("여러 학기 계속 지원")
+    if (d["_amt"] or 0) >= 500: sup.append("연 500만원 이상")
+    T["sup"] = sup
+    return T
 def scope(d, r):
     if re.search(r"지정 대학|지원대학", r["대상표시"]): return "지정 대학 학생만"
     if d["_region"] != "전국": return "지역 주민·출신만"
@@ -53,6 +84,7 @@ for r in csv.DictReader(open(ROOT / "data" / "scholarships.csv", encoding="utf-8
     d["_school"] = [x for x in ("고등학생", "대학생") if x in r.get("대상학교", "대학생")]
     d["_born"] = int(r["출생연도하한"]) if r.get("출생연도하한", "").strip() else None
     d["_scope"] = scope(d, r)
+    d["_tags"] = tags(d, r)
     hs_only = d["_school"] == ["고등학생"]
     d["_chips"] = ([["v", "학교 추천 필요"]] if d["_via"] == "학교 경유" else []) + [["g", r["대상학년"] if hs_only else grade_label(d["_grades"])]] + [[k, r[c]] for k, c in (("i", "소득표시"), ("r", "지역표시"), ("s", "성적표시"), ("a", "연령표시"), ("t", "대상표시")) if r.get(c)] + ([["h", "고등학생" if hs_only else "고등학생도 가능"]] if "고등학생" in d["_school"] else [])
     data.append(d)
