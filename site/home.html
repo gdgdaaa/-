@@ -30,15 +30,6 @@
   </section>
   <div class="gap" id="savedgap" hidden></div>
 
-  <section class="a-month sec pad">
-    <h2 id="mtitle">이번 달 열리는 장학금</h2>
-    <p class="desc">다음 모집 예상 시기예요. 막대를 누르면 그 달 장학금을 볼 수 있어요.</p>
-    <div class="strip" id="strip"></div>
-    <a class="cta" id="thismonth" href="calendar.html">달력에서 자세히 보기</a>
-  </section>
-
-  <div class="gap"></div>
-
   <section class="a-tiles sec pad">
     <h2>어떤 장학금을 찾으세요?</h2>
     <div class="tiles">
@@ -70,11 +61,6 @@
 <script src="app.js"></script>
 <script>
 {
-  const counts = ORDER.map(m => DATA.filter(d => d._months.includes(m)).length);
-  const max = Math.max(1, ...counts);
-  document.getElementById("mtitle").innerHTML = `${NOW}월에 열리는 장학금<br><b class="num">${counts[0]}개</b>`;
-  document.getElementById("strip").innerHTML = ORDER.map((m, i) =>
-    `<a class="mo${m === NOW ? " now" : ""}" href="list.html?m=${m}" aria-label="${m}월 ${counts[i]}개"><span class="c">${counts[i] || ""}</span><i style="height:${counts[i] / max * 100}%"></i><em>${m}월</em></a>`).join("");
   const n = f => DATA.filter(f).length + "개";
   document.getElementById("t-life").textContent = n(d => d._kind.includes("생활비"));
   document.getElementById("t-tuition").textContent = n(d => d._kind.includes("등록금"));
