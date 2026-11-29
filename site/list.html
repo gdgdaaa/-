@@ -53,7 +53,7 @@
   regSel.addEventListener("change", () => { const v = regSel.value; me.regionSet = v === "__other"; me.region = v === "__other" ? "" : v; saveMe(me); drawMe(); render(); });
   document.getElementById("meclear").addEventListener("click", () => { for (const k in me) delete me[k]; saveMe(me); drawMe(); render(); });
   drawMe();
-  const CH = [["region","전체","전체"],["region","전국 대상","전국"],["region","지역 장학회","지역 장학회"],null,["kind","등록금","등록금"],["kind","생활비","생활비"],null,["via","개인 신청","개인 신청"],["via","학교 경유","학교 경유"]];
+  const CH = [["region","전체","전체"],["region","전국 대상","전국"],["region","지역 장학회","지역 주민·출신"],null,["kind","등록금","등록금"],["kind","생활비","생활비"],null,["via","개인 신청","직접 신청"],["via","학교 경유","학교 추천 필요"]];
   const match = d => {
     if (st.region === "전국 대상" && d._region !== "전국") return false;
     if (st.region === "지역 장학회" && d._region === "전국") return false;

@@ -21,12 +21,17 @@ def months(t):
     for a in re.findall(r"(?<![~\d])(\d{1,2})월", t): m.add(int(a))
     return sorted(x for x in m if 1 <= x <= 12)
 def via(t):
-    return "학교 경유" if re.search(r"^학교|학교 추천|대학 추천|학교를 통해|학교 통해|총장", t) else "개인 신청"
+    return "학교 경유" if re.search(r"^학교|학교 추천|학과 추천|대학 추천|학교를 통해|학교 통해|총장", t) else "개인 신청"
 def grade_label(g):
     if not g: return "학년 무관"
     if g == [2, 3, 4]: return "2학년 이상"
     if len(g) > 1: return f"{g[0]}~{g[-1]}학년"
     return f"{g[0]}학년"
+def scope(d, r):
+    if re.search(r"지정 대학|지원대학", r["대상표시"]): return "지정 대학 학생만"
+    if d["_region"] != "전국": return "지역 주민·출신만"
+    if d["_via"] == "학교 경유": return "학교 추천 필요"
+    return "전국 누구나 직접 신청"
 def chips(x):
     return '<div class="req">' + "".join(f'<span class="rq {k}">{esc(v)}</span>' for k, v in x["_chips"]) + "</div>"
 def when(ms):
@@ -44,8 +49,9 @@ for r in csv.DictReader(open(ROOT / "data" / "scholarships.csv", encoding="utf-8
     d["_amt"] = int(r["연간지원액"]) if r["연간지원액"].strip() else None
     d["_grades"] = [int(x) for x in r["요건학년"].split(",") if x.strip()]
     d["_cap"] = int(r["소득상한"]) if r["소득상한"].strip() else None
-    d["_chips"] = [["g", grade_label(d["_grades"])]] + [[k, r[c]] for k, c in (("i", "소득표시"), ("r", "지역표시"), ("s", "성적표시"), ("t", "대상표시")) if r[c]]
     d["_via"] = via(r["신청방식"]); d["_kind"] = [k for k in ("등록금", "생활비") if k in r["지원성격"]]
+    d["_scope"] = scope(d, r)
+    d["_chips"] = ([["v", "학교 추천 필요"]] if d["_via"] == "학교 경유" else []) + [["g", grade_label(d["_grades"])]] + [[k, r[c]] for k, c in (("i", "소득표시"), ("r", "지역표시"), ("s", "성적표시"), ("t", "대상표시")) if r[c]]
     data.append(d)
 COUNT = str(len(data)); CHECKED = data[0]["확인일"] if data else ""
 JSON = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
@@ -116,7 +122,10 @@ for d in data:
     cells = [("지원할 때 학년", grade_label(d["_grades"])), ("소득", d["소득표시"] or "확인 필요"), ("지역", d["지역표시"]), ("성적", d["성적표시"] or "확인 필요")]
     summary = '<div class="sum">' + "".join(f'<div><span>{a}</span><b>{esc(v)}</b></div>' for a, v in cells) + "</div>"
     if d["대상표시"]: summary += f'<p class="tgt">대상: {esc(d["대상표시"])}</p>'
-    src = '<div class="gap"></div><section class="sec pad a-src"><h2>근거 자료</h2><p class="desc">이 장학금 정보는 아래 자료를 보고 정리했어요. 누르면 원문이 열려요.</p><div class="srcs">'
+    srcnote = ("학교 추천이 필요한 장학금이에요. 아래 공지는 정보를 확인한 곳이고, 실제 신청은 다니는 학교의 장학 공지에서 추천 일정을 확인하세요." if d["_via"] == "학교 경유"
+               else "아래 공지는 정보를 확인한 곳일 뿐이에요. 그 학교 학생이 아니어도 조건만 맞으면 신청할 수 있어요.")
+    if d["_scope"] == "지정 대학 학생만": srcnote = "재단이 정한 대학의 학생만 신청할 수 있어요. 대상 대학은 원문 공고에서 확인하세요."
+    src = f'<div class="gap"></div><section class="sec pad a-src"><h2>근거 자료</h2><p class="desc">{srcnote}</p><div class="srcs">'
     src += srclink(d["출처"])
     if d["공식홈페이지"]: src += srclink(d["공식홈페이지"], d["운영기관"] + " 홈페이지")
     src += "</div></section>"
@@ -125,26 +134,18 @@ for d in data:
     page(body, f'{d["장학금명"]} 자격 조건·지원 금액·신청 방법 | 숨은장학금', desc, f"s/{n}.html", base="../")
 
 today = datetime.date.today().isoformat()
-GROUP = {"cse.snu.ac.kr": ("서울대학교", "컴퓨터공학부 공지"), "mse.snu.ac.kr": ("서울대학교", "재료공학부 공지"),
-         "www.yonsei.ac.kr": ("연세대학교", "장학 공지"), "yonsei.ac.kr": ("연세대학교", "장학 공지"), "www.mju.ac.kr": ("명지대학교", "장학 공지"),
-         "www.newsis.com": ("언론 보도", "뉴시스"), "www.inews24.com": ("언론 보도", "아이뉴스24"), "m.seoul.co.kr": ("언론 보도", "서울신문"),
-         "m.go.seoul.co.kr": ("언론 보도", "서울신문"), "studygov.kr": ("장학금 정리 사이트", "studygov"), "www.syu.ac.kr": ("삼육대학교", "장학 공지"), "www.hknu.ac.kr": ("한경국립대학교", "장학 공지"), "www.youthdaily.co.kr": ("언론 보도", "청년일보"), "news.mtn.co.kr": ("언론 보도", "머니투데이방송")}
-groups = {}
-for d in data:
-    u = urlparse(d["출처"]); g, sub = GROUP.get(u.netloc, ("기타", u.netloc))
-    if "/bbs/wj/" in u.path: sub = "원주캠퍼스 장학 공지"
-    groups.setdefault(g, {}).setdefault(sub, []).append(d)
-order = ["서울대학교", "연세대학교", "명지대학교", "삼육대학교", "한경국립대학교", "언론 보도", "장학금 정리 사이트", "기타"]
+SCOPES = [("전국 누구나 직접 신청", "어느 학교든, 사는 곳 상관없이 본인이 재단에 바로 신청해요."),
+          ("학교 추천 필요", "어느 학교 학생이든 지원할 수 있지만, 다니는 학교의 추천을 받아야 해요. 학교 장학 공지에서 추천 일정을 확인하세요."),
+          ("지역 주민·출신만", "그 지역에 살거나 그 지역 출신이면 어느 학교에 다니든 신청할 수 있어요."),
+          ("지정 대학 학생만", "재단이 정한 대학의 학생만 신청할 수 있어요.")]
 srclist = ""
-for g in sorted(groups, key=lambda x: order.index(x) if x in order else 99):
-    subs = groups[g]; n = sum(map(len, subs.values()))
-    srclist += f'<details class="sg"><summary><b>{esc(g)}</b><em>{n}개</em></summary>'
-    for sub, items in subs.items():
-        srclist += f'<div class="ss"><h3>{esc(sub)} <small>{len(items)}</small></h3><ul>'
-        srclist += "".join(f'<li><a class="sl" href="{esc(d["출처"])}" target="_blank" rel="noopener">{esc(d["장학금명"])}{" (PDF)" if d["출처"].lower().endswith(".pdf") else ""}</a>'
-                           f'<a class="sd" href="s/{esc(d["번호"])}.html">정리 보기</a></li>' for d in items)
-        srclist += "</ul></div>"
-    srclist += "</details>"
+for sc, note in SCOPES:
+    items = [d for d in data if d["_scope"] == sc]
+    if not items: continue
+    srclist += f'<details class="sg"{" open" if sc == SCOPES[0][0] else ""}><summary><b>{esc(sc)}</b><em>{len(items)}개</em></summary><p class="sgn">{esc(note)}</p><div class="ss"><ul>'
+    srclist += "".join(f'<li><a class="sl" href="s/{esc(d["번호"])}.html">{esc(d["장학금명"])}</a>'
+                       f'<a class="sd" href="{esc(d["출처"])}" target="_blank" rel="noopener">근거: {esc(srcname(d["출처"]))} ↗</a></li>' for d in items)
+    srclist += "</ul></div></details>"
 page(fill(T("about.html"), srclist=srclist), "숨은장학금 소개 | 숨은장학금", "숨은장학금은 잘 알려지지 않은 대학생 민간 장학금을 한곳에 모아 정리하는 서비스입니다.", "about.html", tab="about")
 urls = [f"{SITE}/", f"{SITE}/list.html", f"{SITE}/calendar.html", f"{SITE}/about.html"] + [f"{SITE}/s/{d['번호']}.html" for d in data]
 (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
