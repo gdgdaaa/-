@@ -9,8 +9,7 @@
 <meta property="og:title" content="숨은장학금">
 <meta property="og:description" content="잘 알려지지 않은 대학생 민간 장학금을 모집 시기별로 모았습니다.">
 <meta property="og:type" content="website">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@112,800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -18,7 +17,8 @@
 <header class="band">
   <div class="wrap top">
     <div>
-      <h1>숨은장학금</h1>
+      <a class="brand" href="./"><i></i>숨은장학금</a>
+      <h1>숨어 있던 장학금,<br>여기서 다 찾아요</h1>
       <p class="lede">국가장학금 말고, 잘 알려지지 않은 대학생 민간 장학금을 모았어요. 다음 모집이 언제 열리는지 미리 보고 준비하세요.</p>
     </div>
     <div class="figs" id="figs"></div>
@@ -26,9 +26,9 @@
 </header>
 
 <main id="home">
-  <section class="band" style="padding-top:8px">
-    <div class="wrap">
-      <div class="mlab"><strong style="color:var(--ink);font-size:15px">다음 모집 예상 시기</strong><span>막대를 누르면 그 달에 열리는 장학금만 보여요</span></div>
+  <section class="band" style="padding-top:16px;padding-bottom:12px">
+    <div class="wrap panel">
+      <div class="mlab"><strong>다음 모집 예상 시기</strong><span>막대를 누르면 그 달에 열리는 장학금만 보여요</span></div>
       <div class="strip" id="strip"></div>
     </div>
   </section>
@@ -145,13 +145,13 @@ function showDetail(id) {
   document.getElementById("dwrap").innerHTML = `
     <button class="back" id="back">← 목록으로</button>
     <h2>${esc(d["장학금명"])}</h2>
-    <div class="org" style="color:var(--grey)">${esc(d["운영기관"])}</div>
+    <div class="dorg">${esc(d["운영기관"])}</div>
     <div class="dgrid">
       <dl>${F.filter(([k]) => d[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(d[k])}</dd>`).join("")}</dl>
       <aside class="side">
-        <div style="font-size:13px;color:var(--grey)">다음 모집 예상</div>
+        <div class="lbl">다음 모집 예상</div>
         <div class="big num">${esc(whenText(d))}</div>
-        <div style="font-size:14px">${esc(d["지원금액"])}</div>
+        <div class="amtline">${esc(d["지원금액"])}</div>
         ${home ? `<a class="btn p" href="${esc(home)}" target="_blank" rel="noopener">재단 홈페이지</a>` : ""}
         <a class="btn${home ? "" : " p"}" href="${esc(d["출처"])}" target="_blank" rel="noopener">원문 공고 보기</a>
         <p class="note">모집 시기는 지난 공고로 추정했어요. 자격과 일정은 원문 공고에서 꼭 확인하세요. 확인일 ${esc(d["확인일"])}</p>

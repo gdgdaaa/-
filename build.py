@@ -63,7 +63,7 @@ for d in data:
     rel = [x for x in data if x is not d and (set(x["_months"]) & set(d["_months"]) or x["_region"] == d["_region"] != "전국")][:4]
     related = ""
     if rel:
-        related = '<h2 style="font-size:22px;margin:48px 0 8px">비슷한 시기에 열리는 장학금</h2><ul class="list">' + "".join(
+        related = '<h2 class="related">비슷한 시기에 열리는 장학금</h2><ul class="list">' + "".join(
             f'<li class="row"><div class="when num">{esc(when(x["_months"]))}</div><div><h3><a href="{esc(x["번호"])}.html">{esc(x["장학금명"])}</a></h3>'
             f'<div class="org">{esc(x["운영기관"])}</div></div><div class="amt">{esc(x["지원금액"])}</div></li>' for x in rel) + "</ul>"
     page = tpl
