@@ -182,6 +182,14 @@ for sc, note in SCOPES:
                        f'<a class="sd" href="{esc(d["출처"])}" target="_blank" rel="noopener">근거: {esc(srcname(d["출처"]))} ↗</a></li>' for d in items)
     srclist += "</ul></div></details>"
 page(fill(T("about.html"), srclist=srclist), "숨은장학금 소개 | 숨은장학금", "숨은장학금은 잘 알려지지 않은 대학생 민간 장학금을 한곳에 모아 정리하는 서비스입니다.", "about.html", tab="about")
+# 없는 주소로 오면 홈으로 안내 (GitHub Pages가 404.html을 대신 보여줘요)
+_bp = urlparse(SITE).path.rstrip("/") + "/"
+(DIST / "404.html").write_text(f"""<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="only light"><meta name="robots" content="noindex"><title>페이지를 찾을 수 없어요 | 숨은장학금</title>
+<meta http-equiv="refresh" content="3;url={_bp}"><link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>body{{margin:0;background:#fff;font-family:Pretendard,system-ui,sans-serif;color:#191f28;display:grid;place-items:center;min-height:100vh;text-align:center;padding:0 16px}}
+h1{{font-size:22px;margin:0 0 8px}}p{{color:#8b95a1;margin:0 0 24px}}a{{display:inline-block;background:#3182f6;color:#fff;text-decoration:none;font-weight:700;padding:14px 24px;border-radius:14px}}</style></head>
+<body><div><h1>주소가 조금 달라요</h1><p>잠시 후 숨은장학금 홈으로 이동해요.</p><a href="{_bp}">홈으로 가기</a></div></body></html>""", encoding="utf-8")
 urls = [f"{SITE}/", f"{SITE}/list.html", f"{SITE}/calendar.html", f"{SITE}/about.html"] + [f"{SITE}/s/{d['번호']}.html" for d in data]
 (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     + "".join(f"  <url><loc>{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
