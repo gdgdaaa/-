@@ -14,27 +14,35 @@
 <link rel="stylesheet" href="../style.css">
 </head>
 <body>
-<header class="band">
-  <div class="wrap top">
-    <div><a class="brand" href="../"><i></i>숨은장학금</a></div>
+<div class="app">
+  <div class="bar pad">
+    <a class="backbtn" href="../" aria-label="전체 장학금 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>목록</a>
+    <a class="brand" href="../"><i></i>숨은장학금</a>
   </div>
-</header>
-<main class="band"><div class="wrap">
-  <a class="back" href="../">← 전체 장학금 목록</a>
-  <h1 class="dtitle">{{name}}</h1>
-  <div class="dorg">{{org}}</div>
-  <div class="dgrid">
-    <dl>{{rows}}</dl>
-    <aside class="side">
-      <div class="lbl">다음 모집 예상</div>
-      <div class="big num">{{when}}</div>
-      <div class="amtline">{{amount}}</div>
-      {{buttons}}
-      <p class="note">모집 시기는 지난 공고로 추정했어요. 자격과 일정은 원문 공고에서 꼭 확인하세요. 확인일 {{checked}}</p>
-    </aside>
-  </div>
+
+  <section class="dhead pad">
+    <div class="org">{{org}}</div>
+    <h1>{{name}}</h1>
+    <div class="money">{{amount}}</div>
+    <span class="badge">다음 모집 {{when}}</span>
+  </section>
+
+  <div class="gap"></div>
+  <section class="sec pad">
+    <h2>지원 자격</h2>
+    <ul class="kv">{{elig}}</ul>
+  </section>
+
+  <div class="gap"></div>
+  <section class="sec pad">
+    <h2>모집 정보</h2>
+    <ul class="kv">{{info}}</ul>
+    <p class="note" style="margin-top:14px">모집 시기는 지난 공고로 추정했어요. 자격과 일정은 원문 공고에서 꼭 확인하세요. 확인일 {{checked}}</p>
+  </section>
+
   {{related}}
-</div></main>
-<footer class="band"><div class="wrap">정보는 각 대학 장학 공지와 언론 보도를 바탕으로 정리했어요. 신청 전에 반드시 원문 공고를 확인하세요.</div></footer>
+
+  <div class="dock pad">{{buttons}}</div>
+</div>
 </body>
 </html>

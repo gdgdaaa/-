@@ -38,11 +38,14 @@ if DIST.exists(): shutil.rmtree(DIST)
 shutil.copy(ROOT / "site" / "style.css", DIST / "style.css")
 
 # 목록 페이지: 데이터 + 검색엔진용 기본 목록(자바스크립트가 바로 교체함)
-pre = "".join(
-    f'<li class="row"><div class="when num">{esc(when(d["_months"]))}</div>'
-    f'<div><h3><a href="s/{esc(d["번호"])}.html">{esc(d["장학금명"])}</a></h3>'
-    f'<div class="org">{esc(d["운영기관"])} · {esc(d["대상학년"])}</div></div>'
-    f'<div class="amt">{esc(d["지원금액"])}</div></li>' for d in data)
+def row(x, href):
+    fm = x["_months"][0] if x["_months"] else 0
+    sub = " · ".join([x["운영기관"], x["_region"]] + x["_kind"])
+    return (f'<li class="row"><div class="ic">{f"{fm}<small>월</small>" if fm else "수시"}</div>'
+            f'<div><h3><a href="{href}">{esc(x["장학금명"])}</a></h3><div class="sub">{esc(sub)}</div>'
+            f'<div class="amt">{esc(x["지원금액"])}</div></div>'
+            '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></li>')
+pre = "".join(row(d, f's/{esc(d["번호"])}.html') for d in data)
 idx = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
 idx = idx.replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
 idx = idx.replace('<ul class="list" id="list"></ul>', f'<ul class="list" id="list">{pre}</ul>')
@@ -50,25 +53,24 @@ idx = idx.replace("__SITE__", SITE)
 (DIST / "index.html").write_text(idx, encoding="utf-8")
 
 # 상세 페이지
-F = [("대상학년", "대상 학년"), ("전공조건", "전공"), ("거주지역조건", "거주 지역"), ("소득조건", "소득"), ("성적조건", "성적"),
-     ("기타조건", "기타 조건"), ("지원금액", "지원 금액"), ("지원성격", "지원 성격"), ("선발인원", "선발 인원"),
-     ("최근모집기간", "최근 모집 기간"), ("다음모집예상", "다음 모집 예상"), ("신청방식", "신청 방법"), ("기관유형", "기관 유형")]
+ELIG = [("대상학년", "학년"), ("전공조건", "전공"), ("거주지역조건", "거주 지역"), ("소득조건", "소득"), ("성적조건", "성적"), ("기타조건", "기타")]
+INFO = [("지원성격", "지원 성격"), ("선발인원", "선발 인원"), ("최근모집기간", "최근 모집"), ("다음모집예상", "다음 모집"), ("신청방식", "신청 방법"), ("기관유형", "기관 유형")]
+kv = lambda d, F: "".join(f"<li><span>{l}</span><b>{esc(d[k])}</b></li>" for k, l in F if d[k])
 tpl = (ROOT / "site" / "detail.html").read_text(encoding="utf-8")
 for d in data:
     n = d["번호"]
     desc = f'{d["장학금명"]}({d["운영기관"]}) 지원 대상: {d["대상학년"]}, 지원 금액: {d["지원금액"]}, 다음 모집 예상: {d["다음모집예상"]}. 자격 조건과 신청 방법을 확인하세요.'
     btn = ""
-    if d["공식홈페이지"]: btn += f'<a class="btn p" href="{esc(d["공식홈페이지"])}" target="_blank" rel="noopener">재단 홈페이지</a>'
-    btn += f'<a class="btn{"" if d["공식홈페이지"] else " p"}" href="{esc(d["출처"])}" target="_blank" rel="noopener">원문 공고 보기</a>'
+    if d["공식홈페이지"]: btn += f'<a class="btn" href="{esc(d["공식홈페이지"])}" target="_blank" rel="noopener">재단 홈페이지</a>'
+    btn += f'<a class="btn p" href="{esc(d["출처"])}" target="_blank" rel="noopener">원문 공고 보기</a>'
     rel = [x for x in data if x is not d and (set(x["_months"]) & set(d["_months"]) or x["_region"] == d["_region"] != "전국")][:4]
     related = ""
     if rel:
-        related = '<h2 class="related">비슷한 시기에 열리는 장학금</h2><ul class="list">' + "".join(
-            f'<li class="row"><div class="when num">{esc(when(x["_months"]))}</div><div><h3><a href="{esc(x["번호"])}.html">{esc(x["장학금명"])}</a></h3>'
-            f'<div class="org">{esc(x["운영기관"])}</div></div><div class="amt">{esc(x["지원금액"])}</div></li>' for x in rel) + "</ul>"
+        related = '<div class="gap"></div><section class="sec pad"><h2>비슷한 시기에 열리는 장학금</h2><ul class="list">' + "".join(
+            row(x, f'{esc(x["번호"])}.html') for x in rel) + "</ul></section>"
     page = tpl
     for k, v in {"name": esc(d["장학금명"]), "desc": esc(desc), "url": f"{SITE}/s/{n}.html", "org": esc(d["운영기관"]),
-                 "rows": "".join(f"<dt>{l}</dt><dd>{esc(d[k])}</dd>" for k, l in F if d[k]),
+                 "elig": kv(d, ELIG), "info": kv(d, INFO),
                  "when": esc(when(d["_months"])), "amount": esc(d["지원금액"]), "buttons": btn,
                  "checked": esc(d["확인일"]), "related": related}.items():
         page = page.replace("{{" + k + "}}", v)
