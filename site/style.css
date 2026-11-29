@@ -171,3 +171,10 @@ a.mo{text-decoration:none}
 .tog[aria-pressed=true]{background:#ffeeee;color:#f04452}
 .seg.sm{background:var(--fill)}
 .seg.sm button{padding:7px 12px;font-size:13px}
+/* 급한 장학금은 빨간색 */
+.dd.hot{background:#f04452;color:#fff}
+.dd.hot em{opacity:.9}
+.row.urgent{background:#fff5f5;padding-left:14px;padding-right:12px;margin-left:-14px;margin-right:-12px;box-shadow:inset 3px 0 0 #f04452}
+.row.urgent+.row,.row+.row.urgent{margin-top:6px}
+.row.urgent h3{color:#d22030}
+.row.urgent .chev{color:#f5a3aa}

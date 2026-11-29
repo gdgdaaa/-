@@ -31,7 +31,14 @@ function status(d) {
   }
   return {type: "none", key: 9999};
 }
+// 급한 것: 마감 7일 이내, 또는 14일 안에 모집 시작
+const URGENT_CLOSE = 7, URGENT_OPEN = 14;
+const urgent = st => (st.type === "open" && st.days <= URGENT_CLOSE) || (st.type === "soon" && st.days <= URGENT_OPEN);
 function badge(st) {
+  if (urgent(st)) {
+    const t = st.type === "open" ? (st.days === 0 ? "오늘 마감" : `마감 D-${st.days}`) : `곧 열려요 D-${st.days}`;
+    return `<span class="dd hot">${t}${st.est ? "<em>예상</em>" : ""}</span>`;
+  }
   if (st.type === "open") {
     const t = st.days === 0 ? "오늘 마감" : `마감 D-${st.days}`;
     return st.est ? `<span class="dd est-open">${t}<em>예상</em></span>` : `<span class="dd open">${t}</span>`;
@@ -45,7 +52,7 @@ function rowHTML(d, href) {
   const st = status(d);
   href = href || `s/${esc(d["번호"])}.html`;
   const req = d._chips.map(([k, v]) => `<span class="rq ${k}">${esc(v)}</span>`).join("");
-  return `<li class="row" data-id="${esc(d["번호"])}"><div>${badge(st)}<h3><a href="${href}">${esc(d["장학금명"])}</a></h3>
+  return `<li class="row${urgent(st) ? " urgent" : ""}" data-id="${esc(d["번호"])}"><div>${badge(st)}<h3><a href="${href}">${esc(d["장학금명"])}</a></h3>
     <div class="amt">${esc(d["지원금액"])}</div><div class="req">${req}</div></div>${CHEV}</li>`;
 }
 // 서버에서 만든 목록(달력, 상세의 관련 장학금)을 같은 모양으로 바꿔요
