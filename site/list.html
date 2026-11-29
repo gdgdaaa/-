@@ -23,6 +23,8 @@
     </div>
   </section>
   <section class="a-main sec pad" style="padding-top:8px">
+    <div class="seg tabs" id="tabs"></div>
+    <p class="tabnote" id="tabnote"></p>
     <div class="chips" id="chips"></div>
     <div class="chips" id="months"></div>
     <div class="sortrow"><div class="togs"><button type="button" class="tog" id="openonly" aria-pressed="false">지금 신청 가능만</button><button type="button" class="tog sv" id="savedonly" aria-pressed="false">♥ 찜한 것</button></div><div class="seg sm" id="sort"><button type="button" data-s="due" aria-pressed="true">임박순</button><button type="button" data-s="amt" aria-pressed="false">지원금 많은순</button></div></div>
@@ -38,7 +40,7 @@
 <script>
 {
   const P = new URLSearchParams(location.search);
-  const st = {sort: P.get("sort") || "due", open: P.get("open") === "1", saved: P.get("saved") === "1", q: P.get("q") || "", region: P.get("region") || "전체", kind: P.get("kind") || "전체", via: P.get("via") || "전체", school: P.get("school") || "전체", month: +P.get("m") || 0};
+  const st = {sort: P.get("sort") || "due", tab: P.get("tab") || (DATA.some(sure) ? "sure" : "all"), open: P.get("open") === "1", saved: P.get("saved") === "1", q: P.get("q") || "", region: P.get("region") || "전체", kind: P.get("kind") || "전체", via: P.get("via") || "전체", school: P.get("school") || "전체", month: +P.get("m") || 0};
   const q = document.getElementById("q"); q.value = st.q;
   const me = loadMe();
   const gradeBox = document.getElementById("me-grade"), incSel = document.getElementById("me-inc"), regSel = document.getElementById("me-region");
@@ -79,6 +81,8 @@
     if (!fits(d, me)) return false;
     if (st.open && status(d).type !== "open") return false;
     if (st.saved && !isSaved(d["번호"])) return false;
+    if (st.tab === "sure" && !sure(d)) return false;
+    if (st.tab === "est" && sure(d)) return false;
     for (const [k, , , mode] of FG) { const sel = [...F[k]]; if (!sel.length) continue; const t = d._tags[k] || [];
       if (mode === "any" ? !sel.some(x => t.includes(x)) : !sel.every(x => t.includes(x))) return false; }
     if (st.q) { const h = Object.values(d).join(" ").toLowerCase(); if (!st.q.toLowerCase().split(/\s+/).every(w => h.includes(w))) return false; }
@@ -87,7 +91,7 @@
   const sync = () => {
     const u = new URLSearchParams();
     if (st.q) u.set("q", st.q); if (st.region !== "전체") u.set("region", st.region);
-    if (st.kind !== "전체") u.set("kind", st.kind); if (st.via !== "전체") u.set("via", st.via); if (st.school !== "전체") u.set("school", st.school); if (st.month) u.set("m", st.month); if (st.sort !== "due") u.set("sort", st.sort); if (st.open) u.set("open", "1"); if (st.saved) u.set("saved", "1"); for (const k in F) if (F[k].size) u.set(k, [...F[k]].join(","));
+    if (st.kind !== "전체") u.set("kind", st.kind); if (st.via !== "전체") u.set("via", st.via); if (st.school !== "전체") u.set("school", st.school); if (st.month) u.set("m", st.month); if (st.sort !== "due") u.set("sort", st.sort); if (st.open) u.set("open", "1"); if (st.saved) u.set("saved", "1"); u.set("tab", st.tab); for (const k in F) if (F[k].size) u.set(k, [...F[k]].join(","));
     try { history.replaceState(null, "", u.toString() ? "?" + u : location.pathname); } catch (e) {}
   };
   function render() {
@@ -98,6 +102,9 @@
     document.querySelectorAll("#sort button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === st.sort));
     document.getElementById("openonly").setAttribute("aria-pressed", st.open);
     document.getElementById("savedonly").setAttribute("aria-pressed", st.saved);
+    const nS = DATA.filter(sure).length;
+    document.getElementById("tabs").innerHTML = [["sure", `공고 확정 ${nS}`], ["est", `예상 ${DATA.length - nS}`], ["all", "전체"]].map(([v, t]) => `<button type="button" data-t="${v}" aria-pressed="${st.tab === v}">${t}</button>`).join("");
+    document.getElementById("tabnote").textContent = st.tab === "sure" ? "올해 공고가 실제로 나와서 날짜가 확실한 장학금이에요." : st.tab === "est" ? "지난해 일정으로 예상한 장학금이에요. 올해도 열릴지, 날짜가 같을지는 아직 몰라요." : "확정과 예상을 모두 보여줘요. 배지에 '공고 확정' 또는 '예상'이 붙어 있어요.";
     const nF = Object.values(F).reduce((a, x) => a + x.size, 0);
     document.getElementById("morecnt").textContent = nF ? ` ${nF}개 적용` : "";
     document.getElementById("moreg").innerHTML = FG.map(([k, t, note, , opts]) => {
@@ -105,7 +112,7 @@
       return `<div class="fg"><b>${t}</b>${note ? `<small>${note}</small>` : ""}<div class="chips wrap">${opts.filter(o => cnt(o)).map(o => `<button type="button" class="chip sm" data-g="${k}" data-o="${esc(o)}" aria-pressed="${F[k].has(o)}">${esc(o)}</button>`).join("")}</div></div>`;
     }).join("");
     document.getElementById("count").textContent = `${list.length}개 장학금` + (st.month ? ` · ${st.month}월 모집 예상` : "") + (st.saved ? " · 찜한 것" : "") + (st.sort === "amt" ? " · 지원금 많은순" : " · 마감·오픈 임박순") + (me.level || me.born || me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet ? " · 내 조건 적용" : "");
-    document.getElementById("list").innerHTML = list.length ? list.map(rowHTML).join("") : `<li class="empty">${st.saved ? "찜한 장학금이 없어요.<br>목록에서 하트를 눌러 모아보세요." : st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`;
+    document.getElementById("list").innerHTML = list.length ? list.map(rowHTML).join("") : `<li class="empty">${st.tab === "sure" ? "조건에 맞는 확정 공고가 지금은 없어요.<br>'예상' 탭에서 곧 열릴 장학금을 확인해보세요." : st.saved ? "찜한 장학금이 없어요.<br>목록에서 하트를 눌러 모아보세요." : st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`;
     sync();
   }
   document.getElementById("chips").addEventListener("click", e => {
@@ -123,6 +130,7 @@
   document.getElementById("moreg").addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b) return; const S = F[b.dataset.g], o = b.dataset.o; S.has(o) ? S.delete(o) : S.add(o); render(); });
   document.getElementById("moreclr").addEventListener("click", () => { for (const k in F) F[k].clear(); render(); });
   if (Object.values(F).some(x => x.size)) document.getElementById("more").open = true;
+  document.getElementById("tabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) { st.tab = b.dataset.t; render(); } });
   document.getElementById("savedonly").addEventListener("click", () => { st.saved = !st.saved; render(); });
   document.addEventListener("saved-change", () => { if (st.saved) render(); });
   q.addEventListener("input", () => { st.q = q.value.trim(); render(); });

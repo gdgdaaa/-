@@ -14,7 +14,8 @@
         <button type="button" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
       </div>
     </div>
-    <div class="legend"><span><i class="lg s"></i>모집 시작</span><span><i class="lg e"></i>마감</span><span><i class="lg h"></i>급해요</span><span class="muted">지난해 일정으로 예상한 날짜예요</span></div>
+    <div class="legend"><span><i class="lg s"></i>모집 시작</span><span><i class="lg e"></i>마감</span><span><i class="lg h"></i>급해요</span><span><i class="lg est"></i>예상 (점선)</span></div>
+    <div class="seg sm calf" id="calf"><button type="button" data-f="all" aria-pressed="true">확정 + 예상</button><button type="button" data-f="sure" aria-pressed="false">공고 확정만</button></div>
     <div class="wk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
     <div class="grid" id="grid"></div>
   </section>
@@ -62,9 +63,11 @@
     const open = w.s <= TODAY;
     return open ? (w.e - TODAY) / DAY <= URGENT_CLOSE : (w.s - TODAY) / DAY <= URGENT_OPEN;
   };
+  let onlySure = new URLSearchParams(location.search).get("f") === "sure";
+  const VW = () => onlySure ? WINS.filter(w => !w.est) : WINS;
   function eventsOn(dt) {
     const t = +dt, out = [];
-    for (const w of WINS) {
+    for (const w of VW()) {
       if (+w.s === t) out.push({w, kind: "s"});
       if (+w.e === t) out.push({w, kind: "e"});
     }
@@ -78,21 +81,22 @@
     for (let i = 0; i < weeks * 7; i++) {
       const dt = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
       const ev = eventsOn(dt), out = dt.getMonth() !== m, k = iso(dt);
-      const pills = ev.slice(0, 3).map(({w, kind}) => `<span class="pill ${kind}${hot(w) ? " hot" : ""}">${kind === "s" ? "시작" : "마감"} ${esc(w.d["장학금명"])}</span>`).join("");
-      const dots = ev.slice(0, 4).map(({w, kind}) => `<i class="dot ${kind}${hot(w) ? " hot" : ""}"></i>`).join("");
+      const pills = ev.slice(0, 3).map(({w, kind}) => `<span class="pill ${kind}${hot(w) ? " hot" : ""}${w.est ? " est" : ""}">${kind === "s" ? "시작" : "마감"} ${esc(w.d["장학금명"])}</span>`).join("");
+      const dots = ev.slice(0, 4).map(({w, kind}) => `<i class="dot ${kind}${hot(w) ? " hot" : ""}${w.est ? " est" : ""}"></i>`).join("");
       html += `<button type="button" class="cell${out ? " out" : ""}${+dt === +TODAY ? " today" : ""}${k === sel ? " sel" : ""}${dt.getDay() === 0 ? " sun" : ""}" data-d="${k}">
         <b>${dt.getDate()}</b><span class="pills">${pills}${ev.length > 3 ? `<span class="more">+${ev.length - 3}</span>` : ""}</span><span class="dots">${dots}</span></button>`;
     }
     grid.innerHTML = html;
     renderDay(); renderMonthOnly();
-    try { history.replaceState(null, "", `?ym=${y}-${String(m + 1).padStart(2, "0")}`); } catch (e) {}
+    document.querySelectorAll("#calf button").forEach(b => b.setAttribute("aria-pressed", (b.dataset.f === "sure") === onlySure));
+    try { history.replaceState(null, "", `?ym=${y}-${String(m + 1).padStart(2, "0")}${onlySure ? "&f=sure" : ""}`); } catch (e) {}
   }
   function renderDay() {
     const title = document.getElementById("dtitle"), list = document.getElementById("dlist");
     if (!sel) {
       // 날짜를 고르지 않았으면 이 달에 시작하거나 마감하는 장학금 전체
       const a = new Date(y, m, 1), b = new Date(y, m + 1, 0);
-      const ws = WINS.filter(w => (w.s >= a && w.s <= b) || (w.e >= a && w.e <= b));
+      const ws = VW().filter(w => (w.s >= a && w.s <= b) || (w.e >= a && w.e <= b));
       const seen = new Set(), rows = [];
       ws.sort((p, q) => p.s - q.s).forEach(w => { if (!seen.has(w.d["번호"])) { seen.add(w.d["번호"]); rows.push(w); } });
       title.innerHTML = `${m + 1}월에 시작·마감하는 장학금 <small>${rows.length}개</small>`;
@@ -101,7 +105,7 @@
     }
     const dt = parseD(sel);
     const ev = eventsOn(dt);
-    const during = WINS.filter(w => w.s < dt && w.e > dt);
+    const during = VW().filter(w => w.s < dt && w.e > dt);
     title.innerHTML = `${dt.getMonth() + 1}월 ${dt.getDate()}일 <small>${ev.length ? `시작·마감 ${ev.length}개` : "시작·마감 없음"}</small>`;
     let h = ev.map(({w, kind}) => winRow(w, kind)).join("");
     if (during.length) h += `<li class="subh">이날 모집 중</li>` + during.map(w => winRow(w)).join("");
@@ -112,13 +116,14 @@
     const tag = kind === "s" ? `<span class="dd ${hot(w) ? "hot" : "soon"}">이날 모집 시작</span>` : kind === "e" ? `<span class="dd ${hot(w) ? "hot" : "open"}">이날 마감</span>` : "";
     const req = w.d._chips.map(([k, v]) => `<span class="rq ${k}">${esc(v)}</span>`).join("");
     return `<li class="row${hot(w) ? " urgent" : ""}"><div>${tag || badge(status(w.d))}<h3><a href="s/${esc(w.d["번호"])}.html">${esc(w.d["장학금명"])}</a></h3>
-      <div class="amt">${esc(w.d["지원금액"])}</div><div class="period">${w.est ? "예상 " : ""}모집 기간 ${md(w.s)} ~ ${md(w.e)}</div><div class="req">${req}</div></div>${CHEV}</li>`;
+      <div class="amt">${esc(w.d["지원금액"])}</div><div class="period">${w.est ? "<b class=\"pe\">예상</b> " : "<b class=\"ps\">공고 확정</b> "}모집 기간 ${md(w.s)} ~ ${md(w.e)}</div><div class="req">${req}</div></div>${CHEV}</li>`;
   }
   function renderMonthOnly() {
     const xs = DATA.filter(d => !(d._win || []).length && d._months.includes(m + 1));
     document.getElementById("mtitle").innerHTML = `${m + 1}월 모집 예상 <small>날짜 미정 ${xs.length}개</small>`;
     document.getElementById("mlist").innerHTML = xs.length ? xs.map(d => rowHTML(d)).join("") : `<li class="empty">이 달에 날짜 미정인 장학금은 없어요.</li>`;
   }
+  document.getElementById("calf").addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (b) { onlySure = b.dataset.f === "sure"; render(); } });
   grid.addEventListener("click", e => {
     const c = e.target.closest(".cell"); if (!c) return;
     const dt = parseD(c.dataset.d);

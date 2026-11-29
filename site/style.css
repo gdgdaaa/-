@@ -380,3 +380,14 @@ a.mo{text-decoration:none}
 .more .chip[aria-pressed=true]{background:var(--blue);color:#fff}
 .moreclr{font:inherit;font-size:13px;color:var(--grey);background:none;border:0;padding:0 0 14px;cursor:pointer;text-decoration:underline}
 .more summary,.fg b{color:#191f28}
+/* 확정·예상 */
+.dd em{font-style:normal}
+.tabs{margin-bottom:6px}
+.tabs button{font-weight:700}
+.tabnote{font-size:13px;color:var(--grey);margin:6px 0 12px;line-height:1.5}
+.lg.est{background:none;border:1.5px dashed #8b95a1}
+.dot.est{opacity:.45}
+.pill.est{background:none!important;border:1px dashed currentColor;opacity:.75}
+.calf{margin-top:10px;display:inline-flex}
+.period .pe{color:#e57a00}.period .ps{color:var(--blue)}
+.pill.hot.est{color:#f04452}

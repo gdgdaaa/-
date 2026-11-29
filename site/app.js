@@ -31,19 +31,21 @@ function status(d) {
   }
   return {type: "none", key: 9999};
 }
+// 확정: 올해 공고가 실제로 나와 날짜가 정해진 것 (모집 중이거나 시작 전)
+const sure = d => { const st = status(d); return (st.type === "open" || st.type === "soon") && !st.est; };
 // 급한 것: 마감 7일 이내, 또는 14일 안에 모집 시작
 const URGENT_CLOSE = 7, URGENT_OPEN = 14;
 const urgent = st => (st.type === "open" && st.days <= URGENT_CLOSE) || (st.type === "soon" && st.days <= URGENT_OPEN);
 function badge(st) {
   if (urgent(st)) {
     const t = st.type === "open" ? (st.days === 0 ? "오늘 마감" : `마감 D-${st.days}`) : `곧 열려요 D-${st.days}`;
-    return `<span class="dd hot">${t}${st.est ? "<em>예상</em>" : ""}</span>`;
+    return `<span class="dd hot">${t}${st.est ? "<em>예상</em>" : "<em>공고 확정</em>"}</span>`;
   }
   if (st.type === "open") {
     const t = st.days === 0 ? "오늘 마감" : `마감 D-${st.days}`;
-    return st.est ? `<span class="dd est-open">${t}<em>예상</em></span>` : `<span class="dd open">${t}</span>`;
+    return st.est ? `<span class="dd est-open">${t}<em>예상</em></span>` : `<span class="dd open">${t}<em>공고 확정</em></span>`;
   }
-  if (st.type === "soon") return `<span class="dd soon">열리기까지 D-${st.days}${st.est ? "<em>예상</em>" : ""}</span>`;
+  if (st.type === "soon") return `<span class="dd soon">열리기까지 D-${st.days}${st.est ? "<em>예상</em>" : "<em>공고 확정</em>"}</span>`;
   if (st.type === "month") return `<span class="dd soon">${st.gap === 0 ? "이번 달" : st.gap === 1 ? "다음 달" : st.month + "월"} 모집 예상</span>`;
   return `<span class="dd none">일정 확인 필요</span>`;
 }

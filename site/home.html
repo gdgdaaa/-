@@ -52,8 +52,15 @@
   <div class="gap"></div>
 
   <section class="a-soon sec pad">
-    <div class="sechead"><h2>마감·오픈 임박</h2><a href="list.html">전체 보기</a></div>
-    <ul class="list" id="soon">{{soon}}</ul>
+    <div class="sechead"><h2>공고가 나온 장학금 <b class="num" id="surecnt"></b></h2><a href="list.html?tab=sure">전체 보기</a></div>
+    <p class="desc">올해 공고가 실제로 올라와서 날짜가 확실해요.</p>
+    <ul class="list" id="sure"></ul>
+  </section>
+  <div class="gap"></div>
+  <section class="a-est sec pad">
+    <div class="sechead"><h2>곧 열릴 것 같은 장학금</h2><a href="list.html?tab=est">전체 보기</a></div>
+    <p class="desc">지난해 일정으로 예상했어요. 올해 열릴지, 날짜가 같을지는 아직 몰라요.</p>
+    <ul class="list" id="soon"></ul>
   </section>
 
   <footer class="pad">정보는 각 대학 장학 공지와 언론 보도를 바탕으로 정리했고, 모집 시기는 지난 일정으로 추정한 값이에요. 신청 전에 반드시 원문 공고를 확인하세요.</footer>
@@ -88,7 +95,10 @@
     document.getElementById("svl").innerHTML = sv.slice(0, 4).map(rowHTML).join("");
   };
   drawSaved(); document.addEventListener("saved-change", drawSaved);
-  document.getElementById("soon").innerHTML = DATA.filter(d => status(d).type !== "none").sort((a, b) => rank(a) - rank(b)).slice(0, 5).map(rowHTML).join("");
+  const SU = DATA.filter(sure).sort((a, b) => rank(a) - rank(b));
+  document.getElementById("surecnt").textContent = SU.length + "개";
+  document.getElementById("sure").innerHTML = SU.map(rowHTML).join("") || '<li class="empty">지금은 공고가 나온 장학금이 없어요.</li>';
+  document.getElementById("soon").innerHTML = DATA.filter(d => status(d).type !== "none" && !sure(d)).sort((a, b) => rank(a) - rank(b)).slice(0, 5).map(rowHTML).join("");
 }
 </script>
 </body>
