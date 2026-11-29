@@ -22,6 +22,13 @@ def months(t):
     return sorted(x for x in m if 1 <= x <= 12)
 def via(t):
     return "학교 경유" if re.search(r"^학교|학교 추천|대학 추천|학교를 통해|학교 통해|총장", t) else "개인 신청"
+def grade_label(g):
+    if not g: return "학년 무관"
+    if g == [2, 3, 4]: return "2학년 이상"
+    if len(g) > 1: return f"{g[0]}~{g[-1]}학년"
+    return f"{g[0]}학년"
+def chips(x):
+    return '<div class="req">' + "".join(f'<span class="rq {k}">{esc(v)}</span>' for k, v in x["_chips"]) + "</div>"
 def when(ms):
     if not ms: return "수시"
     if len(ms) > 2 and all(b == a + 1 for a, b in zip(ms, ms[1:])): return f"{ms[0]}–{ms[-1]}월"
@@ -30,7 +37,10 @@ def when(ms):
 data = []
 for r in csv.DictReader(open(ROOT / "data" / "scholarships.csv", encoding="utf-8-sig")):
     d = dict(r)
-    d["_region"] = region(r["거주지역조건"]); d["_months"] = months(r["다음모집예상"])
+    d["_region"] = r["지역"] or region(r["거주지역조건"]); d["_months"] = months(r["다음모집예상"])
+    d["_grades"] = [int(x) for x in r["요건학년"].split(",") if x.strip()]
+    d["_cap"] = int(r["소득상한"]) if r["소득상한"].strip() else None
+    d["_chips"] = [["g", grade_label(d["_grades"])]] + [[k, r[c]] for k, c in (("i", "소득표시"), ("r", "지역표시"), ("s", "성적표시"), ("t", "대상표시")) if r[c]]
     d["_via"] = via(r["신청방식"]); d["_kind"] = [k for k in ("등록금", "생활비") if k in r["지원성격"]]
     data.append(d)
 COUNT = str(len(data)); CHECKED = data[0]["확인일"] if data else ""
@@ -39,10 +49,10 @@ CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 def row(x, href, fm=None):
     if fm is None: fm = x["_months"][0] if x["_months"] else 0
-    sub = " · ".join([x["운영기관"], x["_region"]] + x["_kind"])
+    sub = " · ".join([x["운영기관"]] + x["_kind"])
     return (f'<li class="row"><div class="ic">{f"{fm}<small>월</small>" if fm else "수시"}</div>'
             f'<div><h3><a href="{href}">{esc(x["장학금명"])}</a></h3><div class="sub">{esc(sub)}</div>'
-            f'<div class="amt">{esc(x["지원금액"])}</div></div>{CHEV}</li>')
+            f'<div class="amt">{esc(x["지원금액"])}</div>{chips(x)}</div>{CHEV}</li>')
 
 def fill(t, **kw):
     for k, v in kw.items(): t = t.replace("{{" + k + "}}", v)
@@ -86,7 +96,10 @@ for d in data:
     rel = [x for x in data if x is not d and (set(x["_months"]) & set(d["_months"]) or x["_region"] == d["_region"] != "전국")][:4]
     related = ('<div class="gap"></div><section class="sec pad"><h2>비슷한 시기에 열리는 장학금</h2><ul class="list">'
                + "".join(row(x, f'{x["번호"]}.html') for x in rel) + "</ul></section>") if rel else ""
-    body = fill(T("detail.html"), name=esc(d["장학금명"]), org=esc(d["운영기관"]), elig=kv(d, ELIG), info=kv(d, INFO),
+    cells = [("지원할 때 학년", grade_label(d["_grades"])), ("소득", d["소득표시"] or "확인 필요"), ("지역", d["지역표시"]), ("성적", d["성적표시"] or "확인 필요")]
+    summary = '<div class="sum">' + "".join(f'<div><span>{a}</span><b>{esc(v)}</b></div>' for a, v in cells) + "</div>"
+    if d["대상표시"]: summary += f'<p class="tgt">대상: {esc(d["대상표시"])}</p>'
+    body = fill(T("detail.html"), summary=summary, name=esc(d["장학금명"]), org=esc(d["운영기관"]), elig=kv(d, ELIG), info=kv(d, INFO),
                 when=esc(when(d["_months"])), amount=esc(d["지원금액"]), buttons=btn, related=related)
     page(body, f'{d["장학금명"]} 자격 조건·지원 금액·신청 방법 | 숨은장학금', desc, f"s/{n}.html", base="../")
 
