@@ -10,6 +10,7 @@
     <h1>{{name}}</h1>
     <div class="money">{{amount}}</div>
     <div id="ddb" data-id="{{id}}"><span class="badge">다음 모집 {{when}}</span></div>
+    <div class="acts" id="acts"></div>
   </section>
   <section class="a-sum pad" style="padding-bottom:24px">
     <h2 class="sumh">한눈에 보는 신청 요건</h2>
@@ -44,6 +45,34 @@
     box.innerHTML = badge(st).replace('class="dd', 'class="dd big') + (w ? `<p class="ddnote">지난 모집 기간 ${esc(w)}${st.est ? " · 올해도 비슷한 시기로 예상해요" : ""}</p>` : "");
   }
   enhanceRows();
+  if (d) {
+    const ics = '<svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M12 13.5v4M10 15.5h4"/></svg>';
+    const shr = '<svg viewBox="0 0 24 24"><path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M5 12v6.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V12"/></svg>';
+    const w = nextWin(d);
+    document.getElementById("acts").innerHTML = heartBtn(d["번호"], true) +
+      (w ? `<button type="button" class="act" id="ics">${ics}캘린더에 일정 저장</button>` : "") +
+      `<button type="button" class="act" id="share">${shr}공유</button>`;
+    const pad = n => String(n).padStart(2, "0"), ymd = t => `${t.getFullYear()}${pad(t.getMonth() + 1)}${pad(t.getDate())}`;
+    const ev = (t, title, uid) => ["BEGIN:VEVENT", `UID:${uid}@sumeun-janghak`, `DTSTAMP:${ymd(TODAY)}T000000Z`, `DTSTART;VALUE=DATE:${ymd(t)}`, `DTEND;VALUE=DATE:${ymd(new Date(t.getTime() + DAY))}`,
+      `SUMMARY:${title}`, `DESCRIPTION:${w.est ? "지난해 일정으로 예상한 날짜예요. " : ""}원문 공고를 꼭 확인하세요. ${location.href}`, `URL:${location.href}`,
+      "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "END:VALARM", "END:VEVENT"];
+    const ib = document.getElementById("ics");
+    if (ib) ib.addEventListener("click", () => {
+      const name = d["장학금명"].replace(/[,;\\]/g, " ");
+      const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//sumeun-janghak//KO", "CALSCALE:GREGORIAN",
+        ...(w.s > TODAY ? ev(w.s, `${name} 모집 시작${w.est ? "(예상)" : ""}`, `s${d["번호"]}-${ymd(w.s)}`) : []),
+        ...ev(w.e, `${name} 마감${w.est ? "(예상)" : ""}`, `e${d["번호"]}-${ymd(w.e)}`), "END:VCALENDAR"];
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], {type: "text/calendar;charset=utf-8"}));
+      a.download = `scholarship-${d["번호"]}.ics`; document.body.appendChild(a); a.click(); a.remove();
+      toast("일정 파일을 받았어요. 열면 캘린더에 추가돼요 (하루 전 알림)");
+    });
+    document.getElementById("share").addEventListener("click", async () => {
+      const data = {title: d["장학금명"], text: `${d["장학금명"]} · ${d["지원금액"]}`, url: location.href};
+      if (navigator.share) { try { await navigator.share(data); } catch (e) {} return; }
+      try { await navigator.clipboard.writeText(location.href); toast("링크를 복사했어요"); } catch (e) { toast(location.href); }
+    });
+  }
 }
 </script>
 </body>

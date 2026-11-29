@@ -53,7 +53,7 @@ function rowHTML(d, href) {
   href = href || `s/${esc(d["번호"])}.html`;
   const req = d._chips.map(([k, v]) => `<span class="rq ${k}">${esc(v)}</span>`).join("");
   return `<li class="row${urgent(st) ? " urgent" : ""}" data-id="${esc(d["번호"])}"><div>${badge(st)}<h3><a href="${href}">${esc(d["장학금명"])}</a></h3>
-    <div class="amt">${esc(d["지원금액"])}</div><div class="req">${req}</div></div>${CHEV}</li>`;
+    <div class="amt">${esc(d["지원금액"])}</div><div class="req">${req}</div></div>${heartBtn(d["번호"])}</li>`;
 }
 // 서버에서 만든 목록(달력, 상세의 관련 장학금)을 같은 모양으로 바꿔요
 function enhanceRows(root) {
@@ -74,4 +74,39 @@ function fits(d, me) {
     if (r !== "전국" && !(r === me.region || (r === "서울" && me.region.startsWith("서울")))) return false;
   } else if (me.regionSet && d._region !== "전국") return false;
   return true;
+}
+
+// 찜하기 (이 브라우저에만 저장)
+const SAVE_KEY = "saved";
+const loadSaved = () => { try { return new Set(JSON.parse(localStorage.getItem(SAVE_KEY)) || []); } catch (e) { return new Set(); } };
+let SAVED = loadSaved();
+const isSaved = id => SAVED.has(String(id));
+const HEART = '<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.5 1.1 5 2.9 1.5-1.8 3-2.9 5-2.9 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/></svg>';
+const heartBtn = (id, big) => `<button type="button" class="heart${big ? " big" : ""}" data-save="${esc(id)}" aria-pressed="${isSaved(id)}" aria-label="찜하기">${HEART}${big ? "<span>찜</span>" : ""}</button>`;
+function toast(msg) {
+  let t = document.getElementById("toast");
+  if (!t) { t = document.createElement("div"); t.id = "toast"; t.setAttribute("role", "status"); document.body.appendChild(t); }
+  t.textContent = msg; t.classList.add("on"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("on"), 1800);
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-save]"); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const id = b.dataset.save, on = !isSaved(id);
+  on ? SAVED.add(id) : SAVED.delete(id);
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify([...SAVED])); } catch (err) {}
+  document.querySelectorAll(`[data-save="${CSS.escape(id)}"]`).forEach(x => x.setAttribute("aria-pressed", on));
+  toast(on ? "찜했어요. 장학금 탭의 '찜한 것'에서 다시 볼 수 있어요" : "찜을 해제했어요");
+  document.dispatchEvent(new CustomEvent("saved-change"));
+}, true);
+
+// 다음 모집 기간 (지난해 날짜를 옮긴 예상값 포함)
+function nextWin(d) {
+  let best = null;
+  for (const [s0, e0] of d._win || []) for (let k = 0; k < 4; k++) {
+    const s = shift(parseD(s0), k), e = shift(parseD(e0), k);
+    if (e < TODAY) continue;
+    if (!best || e < best.e) best = {s, e, est: k > 0};
+    break;
+  }
+  return best;
 }

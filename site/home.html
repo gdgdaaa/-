@@ -17,6 +17,19 @@
 
   <div class="gap"></div>
 
+  <section class="a-forme sec pad" id="forme" hidden>
+    <div class="sechead"><h2 id="fmt">나에게 맞는 장학금</h2><a href="list.html">조건 바꾸기</a></div>
+    <p class="desc" id="fmd"></p>
+    <ul class="list" id="fml"></ul>
+  </section>
+  <div class="gap" id="formegap" hidden></div>
+
+  <section class="a-saved sec pad" id="saved" hidden>
+    <div class="sechead"><h2>찜한 장학금</h2><a href="list.html?saved=1">전체 보기</a></div>
+    <ul class="list" id="svl"></ul>
+  </section>
+  <div class="gap" id="savedgap" hidden></div>
+
   <section class="a-month sec pad">
     <h2 id="mtitle">이번 달 열리는 장학금</h2>
     <p class="desc">다음 모집 예상 시기예요. 막대를 누르면 그 달 장학금을 볼 수 있어요.</p>
@@ -60,6 +73,21 @@
   document.getElementById("t-tuition").textContent = n(d => d._kind.includes("등록금"));
   document.getElementById("t-local").textContent = n(d => d._region !== "전국");
   document.getElementById("t-self").textContent = n(d => d._via === "개인 신청");
+  const me = loadMe(), meOn = me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet;
+  if (meOn) {
+    const fit = DATA.filter(d => fits(d, me)).sort((a, b) => rank(a) - rank(b));
+    const parts = [me.grade ? `${me.grade}학년` : "", (me.inc ?? "") !== "" ? (+me.inc ? `${me.inc}구간` : "기초·차상위") : "", me.region || (me.regionSet ? "그 외 지역" : "")].filter(Boolean);
+    document.getElementById("fmt").innerHTML = `나에게 맞는 장학금 <b class="num">${fit.length}개</b>`;
+    document.getElementById("fmd").textContent = `${parts.join(" · ")} 기준이에요. 가까운 일정부터 보여드려요.`;
+    document.getElementById("fml").innerHTML = fit.slice(0, 4).map(rowHTML).join("") || '<li class="empty">조건에 맞는 장학금이 아직 없어요.</li>';
+    document.getElementById("forme").hidden = document.getElementById("formegap").hidden = false;
+  }
+  const drawSaved = () => {
+    const sv = DATA.filter(d => isSaved(d["번호"])).sort((a, b) => rank(a) - rank(b));
+    document.getElementById("saved").hidden = document.getElementById("savedgap").hidden = !sv.length;
+    document.getElementById("svl").innerHTML = sv.slice(0, 4).map(rowHTML).join("");
+  };
+  drawSaved(); document.addEventListener("saved-change", drawSaved);
   document.getElementById("soon").innerHTML = DATA.filter(d => status(d).type !== "none").sort((a, b) => rank(a) - rank(b)).slice(0, 5).map(rowHTML).join("");
 }
 </script>
