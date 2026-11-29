@@ -1,0 +1,71 @@
+<body class="tabbed">
+<div class="app">
+  <div class="bar pad">
+    <a class="brand" href="./"><i></i>숨은장학금</a>
+    <small>장학금 {{count}}개</small>
+  </div>
+  <section class="hero pad" style="padding-bottom:4px">
+    <h1 style="font-size:24px">전체 장학금</h1>
+    <label class="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="장학금, 재단, 전공, 지역 검색" aria-label="검색">
+    </label>
+  </section>
+  <section class="sec pad" style="padding-top:0">
+    <div class="chips" id="chips"></div>
+    <div class="chips" id="months"></div>
+    <p id="count"></p>
+    <ul class="list" id="list">{{all}}</ul>
+  </section>
+  <footer class="pad">모집 시기는 지난 일정으로 추정한 값이에요. 신청 전에 반드시 원문 공고를 확인하세요.</footer>
+</div>
+{{tabbar}}
+<script>window.DATA = __DATA__;</script>
+<script src="app.js"></script>
+<script>
+{
+  const P = new URLSearchParams(location.search);
+  const st = {q: P.get("q") || "", region: P.get("region") || "전체", kind: P.get("kind") || "전체", via: P.get("via") || "전체", month: +P.get("m") || 0};
+  const q = document.getElementById("q"); q.value = st.q;
+  const CH = [["region","전체","전체"],["region","전국 대상","전국"],["region","지역 장학회","지역 장학회"],null,["kind","등록금","등록금"],["kind","생활비","생활비"],null,["via","개인 신청","개인 신청"],["via","학교 경유","학교 경유"]];
+  const match = d => {
+    if (st.region === "전국 대상" && d._region !== "전국") return false;
+    if (st.region === "지역 장학회" && d._region === "전국") return false;
+    if (st.kind !== "전체" && !d._kind.includes(st.kind)) return false;
+    if (st.via !== "전체" && d._via !== st.via) return false;
+    if (st.month && !d._months.includes(st.month)) return false;
+    if (st.q) { const h = Object.values(d).join(" ").toLowerCase(); if (!st.q.toLowerCase().split(/\s+/).every(w => h.includes(w))) return false; }
+    return true;
+  };
+  const sync = () => {
+    const u = new URLSearchParams();
+    if (st.q) u.set("q", st.q); if (st.region !== "전체") u.set("region", st.region);
+    if (st.kind !== "전체") u.set("kind", st.kind); if (st.via !== "전체") u.set("via", st.via); if (st.month) u.set("m", st.month);
+    try { history.replaceState(null, "", u.toString() ? "?" + u : location.pathname); } catch (e) {}
+  };
+  function render() {
+    const all = st.region === "전체" && st.kind === "전체" && st.via === "전체";
+    document.getElementById("chips").innerHTML = CH.map(c => c ? `<button class="chip" data-k="${c[0]}" data-v="${esc(c[1])}" aria-pressed="${c[1] === "전체" ? all : st[c[0]] === c[1]}">${esc(c[2])}</button>` : "<hr>").join("");
+    document.getElementById("months").innerHTML = `<button class="chip sm" data-m="0" aria-pressed="${!st.month}">모든 달</button>` + ORDER.map(m => `<button class="chip sm" data-m="${m}" aria-pressed="${st.month === m}">${m}월</button>`).join("");
+    const list = DATA.filter(match).sort((a, b) => rank(a) - rank(b));
+    document.getElementById("count").textContent = `${list.length}개 장학금` + (st.month ? ` · ${st.month}월 모집 예상` : " · 다음 모집이 가까운 순");
+    document.getElementById("list").innerHTML = list.length ? list.map(rowHTML).join("") : `<li class="empty">조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요.</li>`;
+    sync();
+  }
+  document.getElementById("chips").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const k = b.dataset.k, v = b.dataset.v;
+    if (v === "전체") st.region = st.kind = st.via = "전체"; else st[k] = st[k] === v ? "전체" : v;
+    render();
+  });
+  document.getElementById("months").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if (!b) return;
+    const m = +b.dataset.m; st.month = st.month === m ? 0 : m; render();
+  });
+  q.addEventListener("input", () => { st.q = q.value.trim(); render(); });
+  render();
+  const on = document.querySelector('#months [aria-pressed="true"]'); if (on && st.month) on.scrollIntoView({inline: "center", block: "nearest"});
+}
+</script>
+</body>
+</html>
