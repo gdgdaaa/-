@@ -97,7 +97,7 @@ INFO = [("지원성격", "지원 성격"), ("선발인원", "선발 인원"), ("
 from urllib.parse import urlparse
 SRCNAME = {"cse.snu.ac.kr": "서울대 컴퓨터공학부 공지", "mse.snu.ac.kr": "서울대 재료공학부 공지", "www.mju.ac.kr": "명지대 장학 공지",
            "www.yonsei.ac.kr": "연세대 장학 공지", "yonsei.ac.kr": "연세대 장학 공지", "studygov.kr": "장학금 정리 글 (studygov)",
-           "www.inews24.com": "아이뉴스24 기사", "www.newsis.com": "뉴시스 기사", "m.seoul.co.kr": "서울신문 기사", "m.go.seoul.co.kr": "서울신문 기사"}
+           "www.inews24.com": "아이뉴스24 기사", "www.newsis.com": "뉴시스 기사", "m.seoul.co.kr": "서울신문 기사", "m.go.seoul.co.kr": "서울신문 기사", "www.syu.ac.kr": "삼육대 장학 공지", "www.hknu.ac.kr": "한경국립대 장학 공지", "www.youthdaily.co.kr": "청년일보 기사", "news.mtn.co.kr": "머니투데이방송 기사"}
 def srcname(u):
     h = urlparse(u).netloc
     return SRCNAME.get(h, h) + (" (PDF)" if u.lower().endswith(".pdf") else "")
@@ -128,13 +128,13 @@ today = datetime.date.today().isoformat()
 GROUP = {"cse.snu.ac.kr": ("서울대학교", "컴퓨터공학부 공지"), "mse.snu.ac.kr": ("서울대학교", "재료공학부 공지"),
          "www.yonsei.ac.kr": ("연세대학교", "장학 공지"), "yonsei.ac.kr": ("연세대학교", "장학 공지"), "www.mju.ac.kr": ("명지대학교", "장학 공지"),
          "www.newsis.com": ("언론 보도", "뉴시스"), "www.inews24.com": ("언론 보도", "아이뉴스24"), "m.seoul.co.kr": ("언론 보도", "서울신문"),
-         "m.go.seoul.co.kr": ("언론 보도", "서울신문"), "studygov.kr": ("장학금 정리 사이트", "studygov")}
+         "m.go.seoul.co.kr": ("언론 보도", "서울신문"), "studygov.kr": ("장학금 정리 사이트", "studygov"), "www.syu.ac.kr": ("삼육대학교", "장학 공지"), "www.hknu.ac.kr": ("한경국립대학교", "장학 공지"), "www.youthdaily.co.kr": ("언론 보도", "청년일보"), "news.mtn.co.kr": ("언론 보도", "머니투데이방송")}
 groups = {}
 for d in data:
     u = urlparse(d["출처"]); g, sub = GROUP.get(u.netloc, ("기타", u.netloc))
     if "/bbs/wj/" in u.path: sub = "원주캠퍼스 장학 공지"
     groups.setdefault(g, {}).setdefault(sub, []).append(d)
-order = ["서울대학교", "연세대학교", "명지대학교", "언론 보도", "장학금 정리 사이트", "기타"]
+order = ["서울대학교", "연세대학교", "명지대학교", "삼육대학교", "한경국립대학교", "언론 보도", "장학금 정리 사이트", "기타"]
 srclist = ""
 for g in sorted(groups, key=lambda x: order.index(x) if x in order else 99):
     subs = groups[g]; n = sum(map(len, subs.values()))
