@@ -138,7 +138,7 @@ INFO = [("지원성격", "지원 성격"), ("선발인원", "선발 인원"), ("
 from urllib.parse import urlparse
 SRCNAME = {"www.insight.co.kr": "인사이트 기사", "futurechosun.com": "더나은미래(조선일보) 기사", "www.naewoeilbo.com": "내외일보 기사", "cse.snu.ac.kr": "서울대 컴퓨터공학부 공지", "mse.snu.ac.kr": "서울대 재료공학부 공지", "www.mju.ac.kr": "명지대 장학 공지",
            "www.yonsei.ac.kr": "연세대 장학 공지", "yonsei.ac.kr": "연세대 장학 공지", "studygov.kr": "장학금 정리 글 (studygov)",
-           "www.inews24.com": "아이뉴스24 기사", "www.newsis.com": "뉴시스 기사", "m.seoul.co.kr": "서울신문 기사", "www.seoul.co.kr": "서울신문 기사", "m.go.seoul.co.kr": "서울신문 기사", "www.syu.ac.kr": "삼육대 장학 공지", "www.hknu.ac.kr": "한경국립대 장학 공지", "www.youthdaily.co.kr": "청년일보 기사", "news.mtn.co.kr": "머니투데이방송 기사"}
+           "www.inews24.com": "아이뉴스24 기사", "www.newsis.com": "뉴시스 기사", "m.seoul.co.kr": "서울신문 기사", "www.seoul.co.kr": "서울신문 기사", "www.heraldk.com": "헤럴드경제 기사", "www.fnnews.com": "파이낸셜뉴스 기사", "m.go.seoul.co.kr": "서울신문 기사", "www.syu.ac.kr": "삼육대 장학 공지", "www.hknu.ac.kr": "한경국립대 장학 공지", "www.youthdaily.co.kr": "청년일보 기사", "news.mtn.co.kr": "머니투데이방송 기사"}
 def srcname(u):
     h = urlparse(u).netloc
     return SRCNAME.get(h, h) + (" (PDF)" if u.lower().endswith(".pdf") else "")
