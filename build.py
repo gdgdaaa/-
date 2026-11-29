@@ -125,7 +125,26 @@ for d in data:
     page(body, f'{d["장학금명"]} 자격 조건·지원 금액·신청 방법 | 숨은장학금', desc, f"s/{n}.html", base="../")
 
 today = datetime.date.today().isoformat()
-srclist = "".join(f'<li><a class="srcn" href="s/{esc(d["번호"])}.html">{esc(d["장학금명"])}</a>{srclink(d["출처"])}</li>' for d in data)
+GROUP = {"cse.snu.ac.kr": ("서울대학교", "컴퓨터공학부 공지"), "mse.snu.ac.kr": ("서울대학교", "재료공학부 공지"),
+         "www.yonsei.ac.kr": ("연세대학교", "장학 공지"), "yonsei.ac.kr": ("연세대학교", "장학 공지"), "www.mju.ac.kr": ("명지대학교", "장학 공지"),
+         "www.newsis.com": ("언론 보도", "뉴시스"), "www.inews24.com": ("언론 보도", "아이뉴스24"), "m.seoul.co.kr": ("언론 보도", "서울신문"),
+         "m.go.seoul.co.kr": ("언론 보도", "서울신문"), "studygov.kr": ("장학금 정리 사이트", "studygov")}
+groups = {}
+for d in data:
+    u = urlparse(d["출처"]); g, sub = GROUP.get(u.netloc, ("기타", u.netloc))
+    if "/bbs/wj/" in u.path: sub = "원주캠퍼스 장학 공지"
+    groups.setdefault(g, {}).setdefault(sub, []).append(d)
+order = ["서울대학교", "연세대학교", "명지대학교", "언론 보도", "장학금 정리 사이트", "기타"]
+srclist = ""
+for g in sorted(groups, key=lambda x: order.index(x) if x in order else 99):
+    subs = groups[g]; n = sum(map(len, subs.values()))
+    srclist += f'<details class="sg"><summary><b>{esc(g)}</b><em>{n}개</em></summary>'
+    for sub, items in subs.items():
+        srclist += f'<div class="ss"><h3>{esc(sub)} <small>{len(items)}</small></h3><ul>'
+        srclist += "".join(f'<li><a class="sl" href="{esc(d["출처"])}" target="_blank" rel="noopener">{esc(d["장학금명"])}{" (PDF)" if d["출처"].lower().endswith(".pdf") else ""}</a>'
+                           f'<a class="sd" href="s/{esc(d["번호"])}.html">정리 보기</a></li>' for d in items)
+        srclist += "</ul></div>"
+    srclist += "</details>"
 page(fill(T("about.html"), srclist=srclist), "숨은장학금 소개 | 숨은장학금", "숨은장학금은 잘 알려지지 않은 대학생 민간 장학금을 한곳에 모아 정리하는 서비스입니다.", "about.html", tab="about")
 urls = [f"{SITE}/", f"{SITE}/list.html", f"{SITE}/calendar.html", f"{SITE}/about.html"] + [f"{SITE}/s/{d['번호']}.html" for d in data]
 (DIST / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
