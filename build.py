@@ -97,7 +97,7 @@ for d in data:
     btn = (f'<a class="btn" href="{esc(d["공식홈페이지"])}" target="_blank" rel="noopener">재단 홈페이지</a>' if d["공식홈페이지"] else "")
     btn += f'<a class="btn p" href="{esc(d["출처"])}" target="_blank" rel="noopener">원문 공고 보기</a>'
     rel = [x for x in data if x is not d and (set(x["_months"]) & set(d["_months"]) or x["_region"] == d["_region"] != "전국")][:4]
-    related = ('<div class="gap"></div><section class="sec pad"><h2>비슷한 시기에 열리는 장학금</h2><ul class="list">'
+    related = ('<div class="gap"></div><section class="sec pad a-rel"><h2>비슷한 시기에 열리는 장학금</h2><ul class="list">'
                + "".join(row(x, f'{x["번호"]}.html') for x in rel) + "</ul></section>") if rel else ""
     cells = [("지원할 때 학년", grade_label(d["_grades"])), ("소득", d["소득표시"] or "확인 필요"), ("지역", d["지역표시"]), ("성적", d["성적표시"] or "확인 필요")]
     summary = '<div class="sum">' + "".join(f'<div><span>{a}</span><b>{esc(v)}</b></div>' for a, v in cells) + "</div>"

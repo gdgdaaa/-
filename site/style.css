@@ -170,7 +170,8 @@ a.mo{text-decoration:none}
 .tog{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:8px 12px;background:var(--fill);color:var(--sub);cursor:pointer}
 .tog[aria-pressed=true]{background:#ffeeee;color:#f04452}
 .seg.sm{background:var(--fill)}
-.seg.sm button{padding:7px 12px;font-size:13px}
+.seg.sm button{padding:7px 12px;font-size:13px;flex:none}
+.sortrow .seg{flex:none}
 /* 급한 장학금은 빨간색 */
 .dd.hot{background:#f04452;color:#fff}
 .dd.hot em{opacity:.9}
@@ -178,3 +179,78 @@ a.mo{text-decoration:none}
 .row.urgent+.row,.row+.row.urgent{margin-top:6px}
 .row.urgent h3{color:#d22030}
 .row.urgent .chev{color:#f5a3aa}
+
+/* ================= 컴퓨터 화면 (960px 이상) ================= */
+@media(min-width:960px){
+  body{background:#f9fafb}
+  .app{max-width:1160px;padding-left:32px;padding-right:32px}
+  .pad{padding-left:0;padding-right:0}
+  .gap{display:none}
+  /* 위쪽 메뉴: 아래 탭을 상단 오른쪽 메뉴로 */
+  .bar{background:rgb(249 250 251 / .92);height:72px;margin:0 -32px;padding:0 32px}
+  .bar small{display:none}
+  .brand{font-size:20px}
+  .brand i{width:28px;height:28px;border-radius:9px}
+  body.tabbed .app{padding-bottom:40px}
+  .tabbar{top:0;bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:min(1160px,100%);padding:0 32px;height:72px;justify-content:flex-end;align-items:center;gap:4px;background:none;border:0;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;z-index:7}
+  .tabbar a{pointer-events:auto;flex:none;max-width:none;flex-direction:row;gap:6px;font-size:15px;font-weight:700;color:var(--sub);padding:10px 16px;border-radius:12px}
+  .tabbar a:hover{background:var(--fill)}
+  .tabbar a.on{color:var(--blue);background:var(--blue-soft)}
+  .tabbar svg{width:18px;height:18px}
+  /* 공통 카드 */
+  .sec,.hero,.dhead,.a-sum,.a-me>.me{background:#fff;border-radius:24px;padding:28px!important;box-shadow:0 1px 3px rgb(0 0 0 / .04)}
+  h1{font-size:36px}
+  .lede{font-size:17px}
+  ul.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+  .row,.row.urgent{margin:0;padding:18px 18px 16px;border-radius:18px;border:1px solid #eef0f2;box-shadow:none;align-items:start}
+  .row+.row{box-shadow:none}
+  .row:hover{background:#fafbfc;border-color:#dfe3e8}
+  .row.urgent{border-color:#ffc9cf;box-shadow:inset 4px 0 0 #f04452}
+  .row.urgent+.row,.row+.row.urgent{margin-top:0}
+  .row .chev{margin-top:4px}
+  footer{background:none;padding:32px 0 48px;text-align:center}
+  /* 홈 */
+  .homep{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:20px;align-items:stretch}
+  .homep>.bar,.homep>footer,.homep>.a-tiles,.homep>.a-soon{grid-column:1/-1}
+  .homep .a-hero{display:flex;flex-direction:column;justify-content:center;padding:44px!important}
+  .homep .a-hero h1{font-size:44px}
+  .homep .a-month .strip{height:150px}
+  .tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .tiles a{min-height:140px;padding:20px}
+  .tiles a:hover{background:#eceff2}
+  .a-soon ul.list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* 장학금 목록: 왼쪽 필터, 오른쪽 목록 */
+  .listp{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start}
+  .listp>.bar,.listp>.a-hero,.listp>footer{grid-column:1/-1}
+  .listp .a-hero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:28px;padding:22px 28px!important}
+  .listp .a-hero h1{font-size:28px!important}
+  .listp .a-hero .search{margin-top:0}
+  .listp .a-me{position:sticky;top:88px;padding:0!important}
+  .me{background:#fff}
+  .me .seg{background:var(--fill)}
+  .me select{background-color:var(--fill)}
+  .listp .a-main{padding-top:28px!important}
+  .listp .chips{flex-wrap:wrap;margin:0;padding:0}
+  .listp .mef{grid-template-columns:1fr;gap:6px;margin-top:16px}
+  /* 상세: 오른쪽 신청 버튼 고정 */
+  .detailp{display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:20px;row-gap:20px;align-items:start}
+  .detailp>.bar,.detailp>.a-rel{grid-column:1/-1}
+  .detailp>.a-head,.detailp>.a-sum,.detailp>.a-elig,.detailp>.a-info{grid-column:1}
+  .detailp>.a-side{grid-column:2;grid-row:2/span 4;position:sticky;top:88px;flex-direction:column;background:#fff;border-radius:24px;padding:24px;box-shadow:0 1px 3px rgb(0 0 0 / .04)}
+  .detailp>.a-side::before{content:"신청하기";font-size:17px;font-weight:800;margin-bottom:4px}
+  .detailp>.a-side .btn{flex:none}
+  .dhead h1{font-size:32px}
+  .dhead .money{font-size:34px}
+  .sum{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .a-rel ul.list{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .backbtn{font-size:15px}
+  /* 달력 */
+  .calp #cal{display:flex;flex-direction:column;gap:16px;margin-top:20px}
+  .month{border-top:0;background:#fff;border-radius:24px;padding:24px 28px!important}
+  .month ul.list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .calp #jump{flex-wrap:wrap;margin-left:0;margin-right:0;padding:0}
+  /* 안내 */
+  .aboutp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+  .aboutp>.bar,.aboutp>.a-hero,.aboutp>footer{grid-column:1/-1}
+  .aboutp .a-hero .lede{max-width:46em}
+}

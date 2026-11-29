@@ -1,17 +1,17 @@
 <body class="tabbed">
-<div class="app">
+<div class="app listp">
   <div class="bar pad">
     <a class="brand" href="./"><i></i>숨은장학금</a>
     <small>장학금 {{count}}개</small>
   </div>
-  <section class="hero pad" style="padding-bottom:4px">
+  <section class="a-hero hero pad" style="padding-bottom:4px">
     <h1 style="font-size:24px">전체 장학금</h1>
     <label class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input id="q" type="search" placeholder="장학금, 재단, 전공, 지역 검색" aria-label="검색">
     </label>
   </section>
-  <section class="pad" style="padding-top:16px">
+  <section class="a-me pad" style="padding-top:16px">
     <div class="me" id="me">
       <div class="mehead"><b>내 조건으로 찾기</b><button type="button" id="meclear">초기화</button></div>
       <div class="mef"><span>지원할 때 학년</span><div class="seg" id="me-grade"></div></div>
@@ -20,7 +20,7 @@
       <p class="mehint" id="mehint"></p>
     </div>
   </section>
-  <section class="sec pad" style="padding-top:8px">
+  <section class="a-main sec pad" style="padding-top:8px">
     <div class="chips" id="chips"></div>
     <div class="chips" id="months"></div>
     <div class="sortrow"><button type="button" class="tog" id="openonly" aria-pressed="false">지금 신청 가능만</button><div class="seg sm" id="sort"><button type="button" data-s="due" aria-pressed="true">임박순</button><button type="button" data-s="amt" aria-pressed="false">지원금 많은순</button></div></div>

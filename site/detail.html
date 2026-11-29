@@ -1,29 +1,29 @@
 <body>
-<div class="app">
+<div class="app detailp">
   <div class="bar pad">
     <a class="backbtn" href="../" aria-label="전체 장학금 목록"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>목록</a>
     <a class="brand" href="../"><i></i>숨은장학금</a>
   </div>
 
-  <section class="dhead pad">
+  <section class="a-head dhead pad">
     <div class="org">{{org}}</div>
     <h1>{{name}}</h1>
     <div class="money">{{amount}}</div>
     <div id="ddb" data-id="{{id}}"><span class="badge">다음 모집 {{when}}</span></div>
   </section>
-  <section class="pad" style="padding-bottom:24px">
+  <section class="a-sum pad" style="padding-bottom:24px">
     <h2 class="sumh">한눈에 보는 신청 요건</h2>
     {{summary}}
   </section>
 
   <div class="gap"></div>
-  <section class="sec pad">
+  <section class="a-elig sec pad">
     <h2>지원 자격</h2>
     <ul class="kv">{{elig}}</ul>
   </section>
 
   <div class="gap"></div>
-  <section class="sec pad">
+  <section class="a-info sec pad">
     <h2>모집 정보</h2>
     <ul class="kv">{{info}}</ul>
     <p class="note" style="margin-top:14px">모집 시기는 지난 공고로 추정했어요. 자격과 일정은 원문 공고에서 꼭 확인하세요. 확인일 {{checked}}</p>
@@ -31,7 +31,7 @@
 
   {{related}}
 
-  <div class="dock pad">{{buttons}}</div>
+  <div class="dock pad a-side">{{buttons}}</div>
 </div>
 <script>window.DATA = __DATA__;</script>
 <script src="../app.js"></script>
