@@ -22,6 +22,9 @@ a{color:inherit}
 .backbtn svg{width:24px;height:24px}
 /* hero */
 .hero{padding-top:20px;padding-bottom:24px}
+.herotop{display:flex;align-items:center;gap:4px}
+.herotxt{flex:1;min-width:0}
+.heroart{flex:none;width:118px;height:auto;margin-right:-6px}
 h1{font-size:26px;line-height:1.38;letter-spacing:-.03em;margin:0;font-weight:800}
 .lede{margin:10px 0 0;color:var(--sub);font-size:16px;line-height:1.6}
 .search{margin-top:20px;position:relative}
@@ -392,3 +395,4 @@ a.mo{text-decoration:none}
 .calf{margin-top:10px;display:inline-flex}
 .period .pe{color:#e57a00}.period .ps{color:var(--blue)}
 .pill.hot.est{color:#f04452}
+@media (min-width:1000px){.hero{position:relative}.heroart{position:absolute;right:40px;top:50%;transform:translateY(-50%);width:clamp(160px,calc(100% - 740px),300px);margin:0}}
