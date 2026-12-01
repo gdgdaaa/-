@@ -52,7 +52,8 @@ function badge(st) {
 const BY_ID = Object.fromEntries(DATA.map(d => [d["번호"], d]));
 function rowHTML(d, href) {
   const st = status(d);
-  href = href || `s/${esc(d["번호"])}.html`;
+  // Array.map(rowHTML)처럼 부르면 두 번째 인자로 순번(숫자)이 들어와 주소가 "1", "2"가 되니, 글자 주소만 받아요
+  if (typeof href !== "string" || !href) href = `s/${esc(d["번호"])}.html`;
   const req = d._chips.map(([k, v]) => `<span class="rq ${k}">${esc(v)}</span>`).join("");
   return `<li class="row${urgent(st) ? " urgent" : ""}" data-id="${esc(d["번호"])}"><div>${badge(st)}<h3><a href="${href}">${esc(d["장학금명"])}</a></h3>
     <div class="amt">${esc(d["지원금액"])}</div><div class="req">${req}</div></div>${heartBtn(d["번호"])}</li>`;
