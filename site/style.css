@@ -4,7 +4,7 @@
    COLOUR white, near-black ink, blue #3182f6, greys #f2f4f6 / #8b95a1
    TYPE Pretendard throughout, heavy weights for titles and numbers
    LAYOUT single 600px column on every screen; sticky top bar; sticky bottom button on detail pages */
-:root{color-scheme:light;--bg:#fff;--ink:#191f28;--sub:#4e5968;--grey:#8b95a1;--line:#f2f4f6;--fill:#f2f4f6;--gap:#f2f4f6;--blue:#3182f6;--blue-soft:#e8f3ff;--bar:#c9e2ff}
+:root{color-scheme:light;--bg:#fff;--ink:#191f28;--sub:#4e5968;--grey:#8b95a1;--line:#f2f4f6;--fill:#f2f4f6;--gap:#f2f4f6;--blue:#3182f6;--blue-soft:#e8f3ff;--bar:#c9e2ff;--soft:#f7f8fa}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Pretendard,"Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased;letter-spacing:-.01em;-webkit-tap-highlight-color:transparent}
@@ -400,3 +400,96 @@ a.mo{text-decoration:none}
 .period .pe{color:#e57a00}.period .ps{color:var(--blue)}
 .pill.hot.est{color:#f04452}
 @media (min-width:1000px){.hero{position:relative}.heroart{position:absolute;right:40px;top:50%;transform:translateY(-50%);width:clamp(160px,calc(100% - 740px),300px);margin:0}}
+
+/* ================= 장학금 카드 (2026-12 새 디자인) =================
+   한 장에 "누가 주는지 · 얼마 · 지금 낼 수 있는지 · 나도 되는지"가 한눈에 보이게 */
+ul.list:has(.card){display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.row.card{display:block;padding:16px 16px 14px;margin:0;border:1px solid #e9ecef;border-radius:20px;background:#fff;box-shadow:0 1px 2px rgb(0 0 0 / .03);transition:border-color .15s,box-shadow .15s}
+.row.card:active{background:#fafbfc}
+.ctop{display:flex;align-items:center;gap:10px}
+.logo{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:15px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.logo.t-biz{background:#e8f3ff;color:#1b64da}
+.logo.t-gov{background:#e5f7ec;color:#0a8a4a}
+.logo.t-pri{background:#f1edfd;color:#6b46c1}
+.logo.t-pub{background:#e2f6f4;color:#0f8a7e}
+.logo.t-etc{background:#fff1e3;color:#c25e00}
+.corg{flex:1;min-width:0;display:flex;align-items:baseline;gap:6px;font-size:13px;line-height:1.3}
+.corg span{color:var(--sub);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.corg em{flex:none;font-style:normal;color:#b0b8c1;font-weight:500}
+.row.card .heart{margin:-6px -8px -6px 0;align-self:center}
+.row.card h3{font-size:17px;line-height:1.4;font-weight:800;margin:10px 0 0;letter-spacing:-.02em;color:var(--ink)}
+.cmrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-top:10px}
+.cm{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 6px;min-width:0}
+.cm small{width:100%;font-size:12px;font-weight:600;color:var(--grey);line-height:1.2}
+.cm b{font-size:26px;font-weight:800;line-height:1.25;color:var(--ink);letter-spacing:-.03em}
+.cm b span{font-size:16px;font-weight:700;margin-left:1px}
+.cm.none b{font-size:17px;color:var(--grey);font-weight:700;line-height:1.5}
+.cmx{font-style:normal;font-size:12px;font-weight:700;color:var(--blue);background:var(--blue-soft);border-radius:6px;padding:3px 6px;align-self:center}
+.row.card .dd{flex:none;margin:0 0 4px;font-size:12.5px;padding:6px 9px;border-radius:999px}
+.row.card .dd em{margin-left:2px}
+.cdesc{margin:4px 0 0;font-size:13px;color:var(--grey);line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmeta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 0;padding:10px 0 0;border-top:1px solid #f2f4f6}
+.cmeta div{min-width:0;padding:0 8px}
+.cmeta div:first-child{padding-left:0}
+.cmeta div+div{border-left:1px solid #f2f4f6}
+.cmeta dt{font-size:11.5px;color:var(--grey);font-weight:600;line-height:1.3}
+.cmeta dd{margin:2px 0 0;font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cmeta .warn dd{color:#c25e00}
+/* 요건 칩: 무지개색 대신 차분한 회색 하나로 */
+.row.card .req{margin-top:10px;gap:4px}
+.row.card .rq{background:#f4f5f7;color:#4e5968;font-weight:600;font-size:12px;padding:4px 8px;border-radius:7px}
+.row.card .rq.h{background:#fff0f6;color:#c2255c}
+/* 급한 장학금: 카드 전체를 빨갛게 칠하지 않고 테두리와 배지로만 */
+.row.card.urgent{background:#fff;border-color:#ffc9cf;box-shadow:0 0 0 3px #fff1f2;margin:0;padding:16px 16px 14px}
+.row.card.urgent h3{color:var(--ink)}
+.row.card.urgent+.row,.row+.row.card.urgent{margin-top:0}
+ul.list:has(.card) .divider{margin:18px 0 2px;padding-top:20px}
+/* 내 조건 접기 (휴대폰) */
+details.me{padding:0}
+details.me>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:16px 18px}
+details.me>summary::-webkit-details-marker{display:none}
+details.me>summary b{font-size:16px;font-weight:800;flex:none}
+details.me>summary .mesum{flex:1;min-width:0;font-size:13.5px;color:var(--grey);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+details.me>summary .mesum.on{color:var(--blue)}
+details.me>summary::after{content:"";flex:none;width:8px;height:8px;border-right:2px solid #b0b8c1;border-bottom:2px solid #b0b8c1;transform:rotate(45deg) translateY(-3px);transition:.2s}
+details.me[open]>summary::after{transform:rotate(-135deg)}
+details.me .mebody{padding:0 18px 16px}
+details.me .mebody .mef:first-child{margin-top:0}
+.mefoot{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-top:12px}
+.mefoot .mehint{margin:0}
+.mefoot button{flex:none;font:inherit;font-size:13px;font-weight:700;color:var(--sub);background:#fff;border:1px solid #e5e8eb;border-radius:10px;padding:6px 10px;cursor:pointer}
+.lsub{margin:6px 0 0;font-size:14px;color:var(--grey);font-weight:500}
+.lsub b{color:var(--ink);font-weight:700}
+.lsub i{font-style:normal;display:inline-flex;align-items:center;gap:4px;color:#0a8a4a;font-weight:600}
+.lsub i::before{content:"";width:6px;height:6px;border-radius:50%;background:#12b564}
+#count{font-size:15px;color:var(--ink);font-weight:700}
+#count span{color:var(--grey);font-weight:500;font-size:13.5px}
+@media (hover:hover){
+  .row.card:hover{border-color:#d5dae0;box-shadow:0 6px 20px rgb(0 0 0 / .06);background:#fff}
+}
+@media(min-width:960px){
+  ul.list:has(.card){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .a-soon ul.list:has(.card){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .a-rel ul.list:has(.card){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .calp .a-day ul.list:has(.card),.calp .a-mon ul.list:has(.card){grid-template-columns:1fr}
+  .allm .month ul.list:has(.card),.month ul.list:has(.card){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .row.card,.row.card.urgent{padding:20px 20px 16px}
+  .row.card .heart{margin-top:-6px}
+  ul.list:has(.card) .divider{grid-column:1/-1}
+  details.me>summary{padding:0 0 4px;cursor:default;pointer-events:none}
+  details.me>summary .mesum,details.me>summary::after{display:none}
+  details.me>summary b{font-size:17px}
+  details.me .mebody{padding:0}
+  details.me .mebody .mef:first-child{margin-top:16px}
+  .listp .a-hero h1+.lsub{display:none}
+}
+.row.card .rq.m{background:var(--blue-soft);color:#1b64da}
+/* 휴대폰: 목록이 더 빨리 보이게 정렬·토글을 한 줄로 */
+.listp .sortrow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:12px calc(-1 * max(20px,env(safe-area-inset-left,0px))) 0;padding:2px max(20px,env(safe-area-inset-left,0px))}
+.listp .sortrow::-webkit-scrollbar{display:none}
+.listp .sortrow .tog{flex:none;white-space:nowrap}
+.listp .tabnote{margin:6px 0 4px;font-size:12.5px}
+.fg.fm .chips{margin-top:8px}
+@media(min-width:960px){.listp .sortrow{flex-wrap:wrap;margin:14px 0 0;padding:0}}
+.listp .sortrow .togs{flex:none}
+.row.card .period{margin:6px 0 0;font-size:13px}

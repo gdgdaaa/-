@@ -114,9 +114,7 @@
   const md = d => `${d.getMonth() + 1}.${d.getDate()}`;
   function winRow(w, kind) {
     const tag = kind === "s" ? `<span class="dd ${hot(w) ? "hot" : "soon"}">이날 모집 시작</span>` : kind === "e" ? `<span class="dd ${hot(w) ? "hot" : "open"}">이날 마감</span>` : "";
-    const req = w.d._chips.map(([k, v]) => `<span class="rq ${k}">${esc(v)}</span>`).join("");
-    return `<li class="row${hot(w) ? " urgent" : ""}"><div>${tag || badge(status(w.d))}<h3><a href="s/${esc(w.d["번호"])}.html">${esc(w.d["장학금명"])}</a></h3>
-      <div class="amt">${esc(w.d["지원금액"])}</div><div class="period">${w.est ? "<b class=\"pe\">예상</b> " : "<b class=\"ps\">공고 확정</b> "}모집 기간 ${md(w.s)} ~ ${md(w.e)}</div><div class="req">${req}</div></div>${CHEV}</li>`;
+    return rowHTML(w.d, `s/${esc(w.d["번호"])}.html`, {tag, hot: hot(w), period: `${w.est ? "<b class=\"pe\">예상</b> " : "<b class=\"ps\">공고 확정</b> "}모집 기간 ${md(w.s)} ~ ${md(w.e)}`});
   }
   function renderMonthOnly() {
     const xs = DATA.filter(d => !(d._win || []).length && d._months.includes(m + 1));
