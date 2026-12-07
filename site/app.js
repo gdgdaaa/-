@@ -126,3 +126,19 @@ function nextWin(d) {
   }
   return best;
 }
+
+// 중요도: 임박한 장학금 뒤에 나머지를 줄 세울 때 써요. 점수가 높을수록 위에 와요.
+// - 1년에 받는 돈 (가장 큰 비중, 1,500만원 이상은 같은 점수)  최대 100점
+// - 여러 학기 계속 받을 수 있음 +20 · 등록금과 생활비를 함께 줌 +10
+// - 누가 신청할 수 있나: 전국 누구나 직접 +20, 학교 추천만 받으면 누구나 +10 (지역·지정 대학 한정은 0)
+// - 뽑는 인원이 100명 이상 +10
+function importance(d) {
+  let s = Math.min(d._amt || 0, 1500) / 15;
+  if (d._tags.sup.includes("여러 학기 계속 지원")) s += 20;
+  if (d._kind.length === 2 && /\+/.test(d["지원성격"])) s += 10;
+  s += {"전국 누구나 직접 신청": 20, "학교 추천 필요": 10}[d._scope] || 0;
+  const n = /([\d,]+)\s*명/.exec(d["선발인원"] || "");
+  if (n && +n[1].replace(/,/g, "") >= 100) s += 10;
+  return s;
+}
+const byImportance = (a, b) => importance(b) - importance(a) || rank(a) - rank(b);
