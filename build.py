@@ -63,6 +63,8 @@ def scope(d, r):
     if d["_region"] != "전국": return "지역 주민·출신만"
     if d["_via"] == "학교 경유": return "학교 추천 필요"
     return "전국 누구나 직접 신청"
+# 학교 종류 칸: ""(공고에 제한 없음), 전체(원격대까지 명시), 4년제·전문대(원격대 제외), 4년제, 지정 대학, 고교
+UNICHIP = {"4년제": "4년제만", "4년제·전문대": "원격대 제외", "지정 대학": "지정 대학만", "전체": "사이버·방송대도 가능"}
 def chips(x):
     return '<div class="req">' + "".join(f'<span class="rq {k}">{esc(v)}</span>' for k, v in x["_chips"]) + "</div>"
 def when(ms):
@@ -84,9 +86,10 @@ for r in csv.DictReader(open(ROOT / "data" / "scholarships.csv", encoding="utf-8
     d["_school"] = [x for x in ("고등학생", "대학생") if x in r.get("대상학교", "대학생")]
     d["_born"] = int(r["출생연도하한"]) if r.get("출생연도하한", "").strip() else None
     d["_scope"] = scope(d, r)
+    d["_uni"] = r.get("학교종류", "")
     d["_tags"] = tags(d, r)
     hs_only = d["_school"] == ["고등학생"]
-    d["_chips"] = ([["v", "학교 추천 필요"]] if d["_via"] == "학교 경유" else []) + [["g", r["대상학년"] if hs_only else grade_label(d["_grades"])]] + [[k, r[c]] for k, c in (("i", "소득표시"), ("r", "지역표시"), ("s", "성적표시"), ("a", "연령표시"), ("t", "대상표시")) if r.get(c)] + ([["h", "고등학생" if hs_only else "고등학생도 가능"]] if "고등학생" in d["_school"] else [])
+    d["_chips"] = ([["v", "학교 추천 필요"]] if d["_via"] == "학교 경유" else []) + [["g", r["대상학년"] if hs_only else grade_label(d["_grades"])]] + [[k, r[c]] for k, c in (("i", "소득표시"), ("r", "지역표시"), ("s", "성적표시"), ("a", "연령표시"), ("t", "대상표시")) if r.get(c) and not (c == "대상표시" and r[c] == "4년제")] + ([["u", UNICHIP[d["_uni"]]]] if UNICHIP.get(d["_uni"]) else []) + ([["h", "고등학생" if hs_only else "고등학생도 가능"]] if "고등학생" in d["_school"] else [])
     data.append(d)
 COUNT = str(len(data)); CHECKED = data[0]["확인일"] if data else ""
 JSON = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
@@ -133,7 +136,7 @@ for m in range(1, 13):
 page(fill(T("calendar.html"), months=cal), "월별 장학금 모집 달력 | 숨은장학금",
      "1월부터 12월까지, 대학생 민간 장학금이 언제 모집하는지 달력으로 확인하세요.", "calendar.html", tab="cal")
 
-ELIG = [("대상학교", "대상"), ("연령조건", "나이"), ("대상학년", "학년"), ("전공조건", "전공"), ("거주지역조건", "거주 지역"), ("소득조건", "소득"), ("성적조건", "성적"), ("기타조건", "기타")]
+ELIG = [("대상학교", "대상"), ("학교조건", "다니는 학교"), ("연령조건", "나이"), ("대상학년", "학년"), ("전공조건", "전공"), ("거주지역조건", "거주 지역"), ("소득조건", "소득"), ("성적조건", "성적"), ("기타조건", "기타")]
 INFO = [("지원성격", "지원 성격"), ("선발인원", "선발 인원"), ("최근모집기간", "최근 모집"), ("다음모집예상", "다음 모집"), ("신청방식", "신청 방법"), ("기관유형", "기관 유형")]
 from urllib.parse import urlparse
 SRCNAME = {"www.insight.co.kr": "인사이트 기사", "futurechosun.com": "더나은미래(조선일보) 기사", "www.naewoeilbo.com": "내외일보 기사", "cse.snu.ac.kr": "서울대 컴퓨터공학부 공지", "mse.snu.ac.kr": "서울대 재료공학부 공지", "www.mju.ac.kr": "명지대 장학 공지",
