@@ -69,12 +69,22 @@ function enhanceRows(root) {
 // 내 조건 (이 브라우저에만 저장)
 const ME_KEY = "me";
 const loadMe = () => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch (e) { return {}; } };
+const UNI_LABEL = {"4년제": "4년제 대학", "전문대": "전문대", "원격대": "사이버·방송통신대"};
+const meOn = me => !!(me.level || me.born || me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet || (me.uni && me.level !== "고등학생"));
 const saveMe = me => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch (e) {} };
 function fits(d, me) {
   if (me.level && !d._school.includes(me.level)) return false;
   if (me.born && d._born && +me.born < d._born) return false;
   if (me.level !== "고등학생" && me.grade && d._grades.length && !d._grades.includes(me.grade)) return false;
   if (me.inc != null && me.inc !== "" && d._cap != null && +me.inc > d._cap) return false;
+  // 다니는 학교: 4년제만 받는 장학금, 원격대(사이버·방송대)를 빼는 장학금, 재단이 정한 대학만 받는 장학금을 걸러요.
+  // 공고에 학교 종류 제한이 없는 장학금은 모두 남겨요.
+  if (me.uni && me.level !== "고등학생") {
+    if (!d._school.includes("대학생")) return false;
+    const u = d._uni || "";
+    if (me.uni === "전문대" && (u === "4년제" || u === "지정 대학")) return false;
+    if (me.uni === "원격대" && (u === "4년제" || u === "4년제·전문대" || u === "지정 대학")) return false;
+  }
   if (me.region) {
     const r = d._region;
     if (r !== "전국" && !(r === me.region || (r === "서울" && me.region.startsWith("서울")))) return false;
