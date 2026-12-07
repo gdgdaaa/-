@@ -85,7 +85,7 @@
     if (!fits(d, me)) return false;
     if (st.open && status(d).type !== "open") return false;
     if (st.saved && !isSaved(d["번호"])) return false;
-    if (st.tab === "sure" && !sure(d)) return false;
+    if (st.tab === "sure" && !sure(d) && !d._restTab) return false;
     if (st.tab === "est" && sure(d)) return false;
     for (const [k, , , mode] of FG) { const sel = [...F[k]]; if (!sel.length) continue; const t = d._tags[k] || [];
       if (mode === "any" ? !sel.some(x => t.includes(x)) : !sel.every(x => t.includes(x))) return false; }
@@ -103,6 +103,9 @@
     document.getElementById("chips").innerHTML = CH.map(c => c ? `<button class="chip" data-k="${c[0]}" data-v="${esc(c[1])}" aria-pressed="${c[1] === "전체" ? all : st[c[0]] === c[1]}">${esc(c[2])}</button>` : "<hr>").join("");
     document.getElementById("months").innerHTML = `<button class="chip sm" data-m="0" aria-pressed="${!st.month}">모든 달</button>` + ORDER.map(m => `<button class="chip sm" data-m="${m}" aria-pressed="${st.month === m}">${m}월</button>`).join("");
     const list = DATA.filter(match).sort(st.sort === "amt" ? (a, b) => (b._amt ?? -1) - (a._amt ?? -1) || rank(a) - rank(b) : (a, b) => rank(a) - rank(b));
+    // 처음 들어왔을 때(공고 확정 · 임박순): 확정 공고가 몇 개 안 돼 허전하니, 그 아래에 나머지를 중요도순으로 이어 붙여요
+    const rest = st.tab === "sure" && st.sort === "due" && !st.open && !st.saved
+      ? DATA.filter(d => !sure(d) && match({...d, _restTab: 1})).sort(byImportance) : [];
     document.querySelectorAll("#sort button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === st.sort));
     document.getElementById("openonly").setAttribute("aria-pressed", st.open);
     document.getElementById("savedonly").setAttribute("aria-pressed", st.saved);
@@ -116,7 +119,9 @@
       return `<div class="fg"><b>${t}</b>${note ? `<small>${note}</small>` : ""}<div class="chips wrap">${opts.filter(o => cnt(o)).map(o => `<button type="button" class="chip sm" data-g="${k}" data-o="${esc(o)}" aria-pressed="${F[k].has(o)}">${esc(o)}</button>`).join("")}</div></div>`;
     }).join("");
     document.getElementById("count").textContent = `${list.length}개 장학금` + (st.month ? ` · ${st.month}월 모집 예상` : "") + (st.saved ? " · 찜한 것" : "") + (st.sort === "amt" ? " · 지원금 많은순" : " · 마감·오픈 임박순") + (meOn(me) ? " · 내 조건 적용" : "");
-    document.getElementById("list").innerHTML = list.length ? list.map(d => rowHTML(d)).join("") : `<li class="empty">${st.tab === "sure" ? "조건에 맞는 확정 공고가 지금은 없어요.<br>'예상' 탭에서 곧 열릴 장학금을 확인해보세요." : st.saved ? "찜한 장학금이 없어요.<br>목록에서 하트를 눌러 모아보세요." : st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`;
+    if (rest.length) document.getElementById("count").textContent += ` · 이어서 ${rest.length}개는 중요도순`;
+    const restHTML = rest.length ? `<li class="divider"><b>공고 전이지만 챙겨볼 장학금</b><span>중요도순 · 1년 지원금, 여러 학기 지원, 누구나 신청 가능한지, 뽑는 인원을 함께 따졌어요</span></li>` + rest.map(d => rowHTML(d)).join("") : "";
+    document.getElementById("list").innerHTML = list.length || rest.length ? list.map(d => rowHTML(d)).join("") + restHTML : `<li class="empty">${st.tab === "sure" ? "조건에 맞는 확정 공고가 지금은 없어요.<br>'예상' 탭에서 곧 열릴 장학금을 확인해보세요." : st.saved ? "찜한 장학금이 없어요.<br>목록에서 하트를 눌러 모아보세요." : st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`;
     sync();
   }
   document.getElementById("chips").addEventListener("click", e => {

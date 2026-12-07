@@ -72,6 +72,9 @@ ul.list{list-style:none;margin:6px 0 0;padding:0}
 .row .sub{font-size:13px;color:var(--grey);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .row .amt{font-size:14px;font-weight:700;color:var(--blue);margin-top:4px;line-height:1.4}
 .chev{width:16px;height:16px;color:#c5cad1}
+.divider{list-style:none;grid-column:1/-1;margin:22px 0 4px;padding-top:18px;border-top:8px solid var(--gap)}
+.divider b{display:block;font-size:17px;font-weight:700;color:var(--ink)}
+.divider span{display:block;margin-top:4px;font-size:13px;line-height:1.5;color:var(--grey)}
 .empty{padding:48px 0;color:var(--grey);text-align:center;list-style:none}
 /* detail */
 .dhead{padding-top:12px;padding-bottom:28px}
