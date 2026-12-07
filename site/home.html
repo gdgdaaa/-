@@ -124,19 +124,19 @@
     const parts = [me.level || "", me.born ? `${me.born}년생` : "", me.grade && me.level !== "고등학생" ? `${me.grade}학년` : "", (me.inc ?? "") !== "" ? (+me.inc ? `${me.inc}구간` : "기초·차상위") : "", me.region || (me.regionSet ? "그 외 지역" : "")].filter(Boolean);
     document.getElementById("fmt").innerHTML = `나에게 맞는 장학금 <b class="num">${fit.length}개</b>`;
     document.getElementById("fmd").textContent = `${parts.join(" · ")} 기준이에요. 가까운 일정부터 보여드려요.`;
-    document.getElementById("fml").innerHTML = fit.slice(0, 4).map(rowHTML).join("") || '<li class="empty">조건에 맞는 장학금이 아직 없어요.</li>';
+    document.getElementById("fml").innerHTML = fit.slice(0, 4).map(d => rowHTML(d)).join("") || '<li class="empty">조건에 맞는 장학금이 아직 없어요.</li>';
     document.getElementById("forme").hidden = document.getElementById("formegap").hidden = false;
   }
   const drawSaved = () => {
     const sv = DATA.filter(d => isSaved(d["번호"])).sort((a, b) => rank(a) - rank(b));
     document.getElementById("saved").hidden = document.getElementById("savedgap").hidden = !sv.length;
-    document.getElementById("svl").innerHTML = sv.slice(0, 4).map(rowHTML).join("");
+    document.getElementById("svl").innerHTML = sv.slice(0, 4).map(d => rowHTML(d)).join("");
   };
   drawSaved(); document.addEventListener("saved-change", drawSaved);
   const SU = DATA.filter(sure).sort((a, b) => rank(a) - rank(b));
   document.getElementById("surecnt").textContent = SU.length + "개";
-  document.getElementById("sure").innerHTML = SU.map(rowHTML).join("") || '<li class="empty">지금은 공고가 나온 장학금이 없어요.</li>';
-  document.getElementById("soon").innerHTML = DATA.filter(d => status(d).type !== "none" && !sure(d)).sort((a, b) => rank(a) - rank(b)).slice(0, 5).map(rowHTML).join("");
+  document.getElementById("sure").innerHTML = SU.map(d => rowHTML(d)).join("") || '<li class="empty">지금은 공고가 나온 장학금이 없어요.</li>';
+  document.getElementById("soon").innerHTML = DATA.filter(d => status(d).type !== "none" && !sure(d)).sort((a, b) => rank(a) - rank(b)).slice(0, 5).map(d => rowHTML(d)).join("");
 }
 </script>
 </body>

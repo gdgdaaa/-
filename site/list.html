@@ -112,7 +112,7 @@
       return `<div class="fg"><b>${t}</b>${note ? `<small>${note}</small>` : ""}<div class="chips wrap">${opts.filter(o => cnt(o)).map(o => `<button type="button" class="chip sm" data-g="${k}" data-o="${esc(o)}" aria-pressed="${F[k].has(o)}">${esc(o)}</button>`).join("")}</div></div>`;
     }).join("");
     document.getElementById("count").textContent = `${list.length}개 장학금` + (st.month ? ` · ${st.month}월 모집 예상` : "") + (st.saved ? " · 찜한 것" : "") + (st.sort === "amt" ? " · 지원금 많은순" : " · 마감·오픈 임박순") + (me.level || me.born || me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet ? " · 내 조건 적용" : "");
-    document.getElementById("list").innerHTML = list.length ? list.map(rowHTML).join("") : `<li class="empty">${st.tab === "sure" ? "조건에 맞는 확정 공고가 지금은 없어요.<br>'예상' 탭에서 곧 열릴 장학금을 확인해보세요." : st.saved ? "찜한 장학금이 없어요.<br>목록에서 하트를 눌러 모아보세요." : st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`;
+    document.getElementById("list").innerHTML = list.length ? list.map(d => rowHTML(d)).join("") : `<li class="empty">${st.tab === "sure" ? "조건에 맞는 확정 공고가 지금은 없어요.<br>'예상' 탭에서 곧 열릴 장학금을 확인해보세요." : st.saved ? "찜한 장학금이 없어요.<br>목록에서 하트를 눌러 모아보세요." : st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`;
     sync();
   }
   document.getElementById("chips").addEventListener("click", e => {
