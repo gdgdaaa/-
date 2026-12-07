@@ -121,7 +121,7 @@
   const me = loadMe();
   if (meOn(me)) {
     const fit = DATA.filter(d => fits(d, me)).sort((a, b) => rank(a) - rank(b));
-    const parts = [me.level || "", me.born ? `${me.born}년생` : "", me.uni && me.level !== "고등학생" ? UNI_LABEL[me.uni] : "", me.grade && me.level !== "고등학생" ? `${me.grade}학년` : "", (me.inc ?? "") !== "" ? (+me.inc ? `${me.inc}구간` : "기초·차상위") : "", me.region || (me.regionSet ? "그 외 지역" : "")].filter(Boolean);
+    const parts = [me.level || "", me.born ? `${me.born}년생` : "", me.uni && me.level !== "고등학생" ? UNI_LABEL[me.uni] : "", me.grade && me.level !== "고등학생" ? `${me.grade}학년` : "", (me.inc ?? "") !== "" ? (+me.inc ? `${me.inc}구간` : "기초·차상위") : "", regionLabel(me)].filter(Boolean);
     document.getElementById("fmt").innerHTML = `나에게 맞는 장학금 <b class="num">${fit.length}개</b>`;
     document.getElementById("fmd").textContent = `${parts.join(" · ")} 기준이에요. 가까운 일정부터 보여드려요.`;
     document.getElementById("fml").innerHTML = fit.slice(0, 4).map(d => rowHTML(d)).join("") || '<li class="empty">조건에 맞는 장학금이 아직 없어요.</li>';
