@@ -102,9 +102,22 @@ function enhanceRows(root) {
 
 // 내 조건 (이 브라우저에만 저장)
 const ME_KEY = "me";
-const loadMe = () => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch (e) { return {}; } };
+// 사는 곳: 시/도(me.sido)와 시/군/구(me.sgg)로 나눠 저장해요. me.sgg가 "__other"면 '그 외 지역'(그 시·도의 동네 장학금은 빼고 보기)
+const SIDO = ["서울", "경기", "인천", "강원", "충북", "충남", "대전", "세종", "전북", "전남", "광주", "경북", "경남", "대구", "울산", "부산", "제주"];
+const splitReg = r => { const [s, ...g] = String(r || "").split(" "); return [s, g.join(" ")]; };
+const regionLabel = me => me.sido ? me.sido + (me.sgg ? " " + (me.sgg === "__other" ? "그 외 지역" : me.sgg) : "") : "";
+const loadMe = () => {
+  let me; try { me = JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch (e) { me = {}; }
+  // 예전 방식(한 칸짜리 '사는 곳' 선택)으로 저장된 값을 새 방식으로 옮겨요
+  if ("region" in me || "regionSet" in me) {
+    if (me.region === "서울 그 외 구") { me.sido = "서울"; me.sgg = "__other"; }
+    else if (me.region) [me.sido, me.sgg] = splitReg(me.region);
+    delete me.region; delete me.regionSet;
+  }
+  return me;
+};
 const UNI_LABEL = {"4년제": "4년제 대학", "전문대": "전문대", "원격대": "사이버·방송통신대"};
-const meOn = me => !!(me.level || me.born || me.grade || (me.inc ?? "") !== "" || me.region || me.regionSet || (me.uni && me.level !== "고등학생"));
+const meOn = me => !!(me.level || me.born || me.grade || (me.inc ?? "") !== "" || me.sido || (me.uni && me.level !== "고등학생"));
 const saveMe = me => { try { localStorage.setItem(ME_KEY, JSON.stringify(me)); } catch (e) {} };
 function fits(d, me) {
   if (me.level && !d._school.includes(me.level)) return false;
@@ -119,10 +132,13 @@ function fits(d, me) {
     if (me.uni === "전문대" && (u === "4년제" || u === "지정 대학")) return false;
     if (me.uni === "원격대" && (u === "4년제" || u === "4년제·전문대" || u === "지정 대학")) return false;
   }
-  if (me.region) {
-    const r = d._region;
-    if (r !== "전국" && !(r === me.region || (r === "서울" && me.region.startsWith("서울")))) return false;
-  } else if (me.regionSet && d._region !== "전국") return false;
+  // 전국 장학금은 어디에 살든 남기고, 지역 장학금은 고른 시·도(와 시·군·구)에 맞는 것만 남겨요.
+  // 시·도 전체에 열린 장학금(예: 서울, 대전)은 그 시·도 안의 어느 동네를 골라도 보여요.
+  if (me.sido && d._region !== "전국") {
+    const [s, g] = splitReg(d._region);
+    if (s !== me.sido) return false;
+    if (g && me.sgg && g !== me.sgg) return false;
+  }
   return true;
 }
 

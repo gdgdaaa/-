@@ -493,3 +493,24 @@ details.me .mebody .mef:first-child{margin-top:0}
 @media(min-width:960px){.listp .sortrow{flex-wrap:wrap;margin:14px 0 0;padding:0}}
 .listp .sortrow .togs{flex:none}
 .row.card .period{margin:6px 0 0;font-size:13px}
+/* 내 조건 · 사는 곳: 시·도 탭 아래 시·군·구 하위 탭 */
+.mef.reg{grid-template-columns:1fr;gap:8px;align-items:start}
+.regkey{font-size:12px;font-weight:500;color:var(--grey);margin-left:6px}
+.regkey::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--blue);margin-right:4px;vertical-align:2px}
+.mef.reg .chips{margin:0;gap:6px}
+.mef.reg .chip{background:#fff;padding:6px 11px}
+.mef.reg .chip.has::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--blue);margin-left:4px;vertical-align:3px}
+.mef.reg .chip[aria-pressed=true]{background:var(--ink);color:#fff}
+.mef.reg .chip.has[aria-pressed=true]::after{background:#fff}
+.sgg{margin-top:8px;padding:10px;border-radius:14px;background:#fff;border:1px solid #e9ecef}
+.sgg .chip{background:var(--fill)!important}
+.sgg .chip[aria-pressed=true]{background:var(--blue)!important;color:#fff}
+.sgg p{margin:0;font-size:12.5px;color:var(--grey);line-height:1.5}
+.sgg .chips+p{margin-top:8px}
+@media(min-width:960px){
+  .mef.reg .chip{background:var(--fill)}
+  .sgg{background:var(--soft);border-color:transparent}
+  .sgg .chip{background:#fff!important}
+}
+/* 컴퓨터 화면: 왼쪽 조건 칸이 화면보다 길어지면 그 안에서 스크롤 */
+@media(min-width:960px){.listp .a-me{max-height:calc(100vh - 104px);overflow-y:auto;scrollbar-width:thin;border-radius:20px}}
