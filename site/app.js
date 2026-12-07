@@ -6,7 +6,8 @@ const ORDER = Array.from({length: 12}, (_, i) => (NOW - 1 + i) % 12 + 1);
 const firstMonth = d => d._months.length ? d._months.reduce((a, b) => ORDER.indexOf(a) <= ORDER.indexOf(b) ? a : b) : 0;
 const rank = d => status(d).key;
 const CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
-// 남은 기간 계산: 지난 모집 기간을 해마다 같은 날짜로 반복된다고 보고 가장 가까운 기간을 찾아요
+// 남은 기간 계산: 공고로 확정된 올해 모집 기간만 D-day로 세요.
+// 지난해 날짜를 올해로 옮겨 D-day를 만들면 아직 공고가 없는데도 "D-2"처럼 보여서, 그런 경우는 "N월 모집 예상"으로만 보여줘요.
 const DAY = 864e5;
 const TODAY = (() => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); })();
 const parseD = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -14,7 +15,7 @@ const shift = (dt, k) => new Date(dt.getFullYear() + k, dt.getMonth(), dt.getDat
 function status(d) {
   let best = null;
   for (const [s0, e0] of d._win || []) {
-    for (let k = 0; k < 4; k++) {
+    for (let k = 0; k < 1; k++) {
       const s = shift(parseD(s0), k), e = shift(parseD(e0), k);
       if (e < TODAY) continue;
       const open = s <= TODAY;

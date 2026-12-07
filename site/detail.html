@@ -44,7 +44,7 @@
   if (d) {
     const st = status(d);
     const w = (d._win || []).map(([s, e]) => `${s.slice(5).replace("-", ".")}~${e.slice(5).replace("-", ".")}`).join(", ");
-    box.innerHTML = badge(st).replace('class="dd', 'class="dd big') + (w ? `<p class="ddnote">지난 모집 기간 ${esc(w)}${st.est ? " · 올해도 비슷한 시기로 예상해요" : ""}</p>` : "");
+    box.innerHTML = badge(st).replace('class="dd', 'class="dd big') + (w ? `<p class="ddnote">지난 모집 기간 ${esc(w)}${st.est ? " · 다음 모집도 비슷한 시기로 예상해요" : ""}</p>` : "");
   }
   enhanceRows();
   if (d) {
