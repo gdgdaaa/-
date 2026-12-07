@@ -51,13 +51,47 @@ function badge(st) {
   return `<span class="dd none">일정 확인 필요</span>`;
 }
 const BY_ID = Object.fromEntries(DATA.map(d => [d["번호"], d]));
-function rowHTML(d, href) {
+// 카드에 쓰는 도우미: 재단 머리글자, 재단 종류별 색, 1년 지원금
+const ORG_STRIP = /^(\(재\)|\(사\)|재단법인|사단법인|\(재단\))\s*/;
+function orgMark(name) {
+  const n = String(name || "").replace(ORG_STRIP, "").trim();
+  const en = /^[A-Za-z&]+/.exec(n);
+  if (en) return en[0].replace("&", "").slice(0, 2).toUpperCase();
+  return n.slice(0, 1) || "장";
+}
+function orgTone(t) {
+  t = t || "";
+  if (/지자체/.test(t)) return "gov";
+  if (/기업/.test(t)) return "biz";
+  if (/개인|민간/.test(t)) return "pri";
+  if (/언론|공익/.test(t)) return "pub";
+  return "etc";
+}
+function rowHTML(d, href, opt) {
   const st = status(d);
+  // 달력처럼 배지·모집 기간을 바꿔 보여줄 때만 opt를 줘요 (map이 넘기는 배열은 무시)
+  if (!opt || Array.isArray(opt) || typeof opt !== "object") opt = {};
   // Array.map(rowHTML)처럼 부르면 두 번째 인자로 순번(숫자)이 들어와 주소가 "1", "2"가 되니, 글자 주소만 받아요
   if (typeof href !== "string" || !href) href = `s/${esc(d["번호"])}.html`;
-  const req = d._chips.map(([k, v]) => `<span class="rq ${k}">${esc(v)}</span>`).join("");
-  return `<li class="row${urgent(st) ? " urgent" : ""}" data-id="${esc(d["번호"])}"><div>${badge(st)}<h3><a href="${href}">${esc(d["장학금명"])}</a></h3>
-    <div class="amt">${esc(d["지원금액"])}</div><div class="req">${req}</div></div>${heartBtn(d["번호"])}</li>`;
+  const chip = k => (d._chips.find(c => c[0] === k) || [])[1];
+  const type = d["기관유형"] && d["기관유형"] !== "미기재" ? d["기관유형"] : "";
+  const multi = d._tags.sup.includes("여러 학기 계속 지원");
+  // 1년 지원액이 비어 있어도 "연 800만원 + …"처럼 금액으로 시작하면 그 금액을 크게 보여줘요
+  const lead = !d._amt && /^(?:연|1인)\s*([\d,]+)만원/.exec(d["지원금액"]);
+  const money = d._amt || lead
+    ? `<div class="cm"><small>${d._amt ? "1년 최대" : "지원 금액"}</small><b class="num">${d._amt ? d._amt.toLocaleString() : lead[1]}<span>만원</span></b></div>`
+    : `<div class="cm none"><small>지원 금액</small><b>공고에서 확인</b></div>`;
+  const meta = [["대상", chip("g") || "확인 필요"], ["지역", d._region === "전국" ? "전국" : (chip("r") || d._region)], ["신청", d._via === "학교 경유" ? "학교 추천" : "직접 신청"]];
+  const tags = (multi ? '<span class="rq m">여러 학기 지원</span>' : "") + d._chips.filter(([k]) => !"grv".includes(k)).map(([k, v]) => `<span class="rq ${k}">${esc(v)}</span>`).join("");
+  return `<li class="row card${(opt.hot ?? urgent(st)) ? " urgent" : ""}" data-id="${esc(d["번호"])}">
+    <div class="ctop"><span class="logo t-${orgTone(d["기관유형"])}" aria-hidden="true">${esc(orgMark(d["운영기관"]))}</span>
+      <div class="corg"><span>${esc(d["운영기관"])}</span>${type ? `<em>${esc(type)}</em>` : ""}</div>${heartBtn(d["번호"])}</div>
+    <h3><a href="${href}">${esc(d["장학금명"])}</a></h3>
+    <div class="cmrow">${money}${opt.tag || badge(st)}</div>
+    ${/^미기재|^(?:1인|연|대학생)?\s*(?:최대\s*)?[\d,]+만원$/.test(d["지원금액"].trim()) ? "" : `<p class="cdesc">${esc(d["지원금액"])}</p>`}
+    ${opt.period ? `<p class="period">${opt.period}</p>` : ""}
+    <dl class="cmeta">${meta.map(([a, b]) => `<div${a === "신청" && d._via === "학교 경유" ? ' class="warn"' : ""}><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join("")}</dl>
+    ${tags ? `<div class="req">${tags}</div>` : ""}</li>`;
 }
 // 서버에서 만든 목록(달력, 상세의 관련 장학금)을 같은 모양으로 바꿔요
 function enhanceRows(root) {
