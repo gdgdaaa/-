@@ -28,6 +28,8 @@ jobs:
         run: python build.py
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
+          GOATCOUNTER: ${{ vars.GOATCOUNTER }}
+          REPORT_URL: ${{ vars.REPORT_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

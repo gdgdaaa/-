@@ -7,6 +7,11 @@ import csv, json, re, os, shutil, html, pathlib, datetime
 
 ROOT = pathlib.Path(__file__).parent
 SITE = os.environ.get("SITE_URL", "").rstrip("/")
+# 방문자 집계: GoatCounter에서 만든 코드(예: sumeun)를 GOATCOUNTER에 넣으면 켜져요. 비어 있으면 아무것도 안 붙여요.
+GC = os.environ.get("GOATCOUNTER", "").strip()
+ANALYTICS = (f'<script data-goatcounter="https://{GC}.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>' if re.fullmatch(r"[a-z0-9-]+", GC) else "")
+# 정보 오류 제보 주소: 구글폼 주소를 REPORT_URL에 넣으면 그걸 써요. 없으면 GitHub 이슈 작성 화면으로 보내요.
+REPORT = os.environ.get("REPORT_URL", "").strip() or "https://github.com/gdgdaaa/-/issues/new"
 DIST = ROOT / "dist"
 T = lambda name: (ROOT / "site" / name).read_text(encoding="utf-8")
 esc = lambda s: html.escape(str(s or ""), quote=True)
@@ -91,7 +96,7 @@ for r in csv.DictReader(open(ROOT / "data" / "scholarships.csv", encoding="utf-8
     hs_only = d["_school"] == ["고등학생"]
     d["_chips"] = ([["v", "학교 추천 필요"]] if d["_via"] == "학교 경유" else []) + [["g", r["대상학년"] if hs_only else grade_label(d["_grades"])]] + [[k, r[c]] for k, c in (("i", "소득표시"), ("r", "지역표시"), ("s", "성적표시"), ("a", "연령표시"), ("t", "대상표시")) if r.get(c) and not (c == "대상표시" and r[c] == "4년제")] + ([["u", UNICHIP[d["_uni"]]]] if UNICHIP.get(d["_uni"]) else []) + ([["h", "고등학생" if hs_only else "고등학생도 가능"]] if "고등학생" in d["_school"] else [])
     data.append(d)
-COUNT = str(len(data)); CHECKED = data[0]["확인일"] if data else ""
+COUNT = str(len(data)); CHECKED = max((d["확인일"] for d in data if d["확인일"]), default="")
 JSON = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
 CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>'
 
@@ -111,8 +116,8 @@ VER = {f: hashlib.md5((ROOT / "site" / f).read_bytes()).hexdigest()[:8] for f in
 def page(body, title, desc, path, base="", tab=None):
     tabbar = "" if tab is None else fill(T("_tabbar.html"), base=base or "./",
         **{f"on_{k}": ("on" if k == tab else "") for k in ("home", "list", "cal", "about")})
-    head = fill(T("_head.html"), title=esc(title), desc=esc(desc), canonical=f"{SITE}/{path}", base=base)
-    out = head + fill(body, tabbar=tabbar, count=COUNT, checked=esc(CHECKED)).replace("__DATA__", JSON)
+    head = fill(T("_head.html"), title=esc(title), desc=esc(desc), canonical=f"{SITE}/{path}", base=base, site=SITE, analytics=ANALYTICS)
+    out = head + fill(body, tabbar=tabbar, count=COUNT, checked=esc(CHECKED), report=esc(REPORT)).replace("__DATA__", JSON)
     # 파일이 바뀌면 주소도 바뀌게 해서 휴대폰에 남은 옛 디자인 파일을 쓰지 않게 해요
     out = out.replace('style.css"', f'style.css?v={VER["style.css"]}"').replace('app.js"', f'app.js?v={VER["app.js"]}"')
     f = DIST / path if path else DIST / "index.html"
@@ -120,7 +125,7 @@ def page(body, title, desc, path, base="", tab=None):
 
 if DIST.exists(): shutil.rmtree(DIST)
 DIST.mkdir()
-for f in ("style.css", "app.js"): shutil.copy(ROOT / "site" / f, DIST / f)
+for f in ("style.css", "app.js", "favicon.svg", "apple-touch-icon.png", "og.png"): shutil.copy(ROOT / "site" / f, DIST / f)
 
 byfirst = sorted(data, key=lambda d: (d["_months"][0] if d["_months"] else 99))
 page(fill(T("home.html"), soon="".join(row(d, f's/{d["번호"]}.html') for d in byfirst[:5])),
@@ -138,7 +143,7 @@ page(fill(T("calendar.html"), months=cal), "월별 장학금 모집 달력 | 숨
 
 ELIG = [("대상학교", "대상"), ("학교조건", "다니는 학교"), ("연령조건", "나이"), ("대상학년", "학년"), ("전공조건", "전공"), ("거주지역조건", "거주 지역"), ("소득조건", "소득"), ("성적조건", "성적"), ("기타조건", "기타")]
 INFO = [("지원성격", "지원 성격"), ("선발인원", "선발 인원"), ("최근모집기간", "최근 모집"), ("다음모집예상", "다음 모집"), ("신청방식", "신청 방법"), ("기관유형", "기관 유형")]
-from urllib.parse import urlparse
+from urllib.parse import urlparse, quote
 SRCNAME = {"www.insight.co.kr": "인사이트 기사", "futurechosun.com": "더나은미래(조선일보) 기사", "www.naewoeilbo.com": "내외일보 기사", "cse.snu.ac.kr": "서울대 컴퓨터공학부 공지", "mse.snu.ac.kr": "서울대 재료공학부 공지", "www.mju.ac.kr": "명지대 장학 공지",
            "www.yonsei.ac.kr": "연세대 장학 공지", "yonsei.ac.kr": "연세대 장학 공지", "studygov.kr": "장학금 정리 글 (studygov)",
            "www.inews24.com": "아이뉴스24 기사", "www.newsis.com": "뉴시스 기사", "m.seoul.co.kr": "서울신문 기사", "www.seoul.co.kr": "서울신문 기사", "www.heraldk.com": "헤럴드경제 기사", "www.fnnews.com": "파이낸셜뉴스 기사", "m.go.seoul.co.kr": "서울신문 기사", "www.syu.ac.kr": "삼육대 장학 공지", "www.hknu.ac.kr": "한경국립대 장학 공지", "www.youthdaily.co.kr": "청년일보 기사", "news.mtn.co.kr": "머니투데이방송 기사"}
@@ -166,7 +171,9 @@ for d in data:
     src = f'<div class="gap"></div><section class="sec pad a-src"><h2>근거 자료</h2><p class="desc">{srcnote}</p><div class="srcs">'
     src += srclink(d["출처"])
     if d["공식홈페이지"]: src += srclink(d["공식홈페이지"], d["운영기관"] + " 홈페이지")
-    src += "</div></section>"
+    src += "</div>"
+    rep = REPORT + ("?title=" + quote(f'[정보 수정] {d["장학금명"]}') if REPORT.startswith("https://github.com/") else "")
+    src += f'<p class="desc report">마감일이나 조건이 틀렸나요? <a href="{esc(rep)}" target="_blank" rel="noopener">알려주세요</a></p></section>'
     body = fill(T("detail.html"), src=src, id=esc(n), summary=summary, name=esc(d["장학금명"]), org=esc(d["운영기관"]), elig=kv(d, ELIG), info=kv(d, INFO),
                 when=esc(when(d["_months"])), amount=esc(d["지원금액"]), buttons=btn, related=related)
     page(body, f'{d["장학금명"]} 자격 조건·지원 금액·신청 방법 | 숨은장학금', desc, f"s/{n}.html", base="../")

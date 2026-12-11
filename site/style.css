@@ -514,3 +514,5 @@ details.me .mebody .mef:first-child{margin-top:0}
 }
 /* 컴퓨터 화면: 왼쪽 조건 칸이 화면보다 길어지면 그 안에서 스크롤 */
 @media(min-width:960px){.listp .a-me{max-height:calc(100vh - 104px);overflow-y:auto;scrollbar-width:thin;border-radius:20px}}
+footer a,.report a{color:var(--blue);font-weight:600;text-decoration:none}
+.sec .report{margin-top:14px}
