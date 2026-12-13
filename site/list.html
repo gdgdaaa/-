@@ -43,7 +43,7 @@
 <script>
 {
   const P = new URLSearchParams(location.search);
-  const st = {sort: P.get("sort") || "due", tab: P.get("tab") || (DATA.some(sure) ? "sure" : "all"), open: P.get("open") === "1", saved: P.get("saved") === "1", q: P.get("q") || "", region: P.get("region") || "전체", kind: P.get("kind") || "전체", via: P.get("via") || "전체", school: P.get("school") || "전체", month: +P.get("m") || 0};
+  const st = {sort: P.get("sort") || "due", tab: ["sure", "est", "all", "uni"].includes(P.get("tab")) ? P.get("tab") : (DATA.some(d => general(d) && sure(d)) ? "sure" : "all"), open: P.get("open") === "1", saved: P.get("saved") === "1", q: P.get("q") || "", region: P.get("region") || "전체", kind: P.get("kind") || "전체", via: P.get("via") || "전체", school: P.get("school") || "전체", month: +P.get("m") || 0};
   const q = document.getElementById("q"); q.value = st.q;
   const me = loadMe();
   const gradeBox = document.getElementById("me-grade"), incSel = document.getElementById("me-inc"), sidoBox = document.getElementById("me-sido"), sggBox = document.getElementById("me-sgg");
@@ -96,7 +96,10 @@
     ["sup", "지원 내용", "", "all", ["연 500만원 이상", "여러 학기 계속 지원", "해외·교환"]]];
   const F = Object.fromEntries(FG.map(([k]) => [k, new Set((P.get(k) || "").split(",").filter(Boolean))]));
   const CH = [["region","전체","전체"],["region","전국 대상","전국"],["region","지역 장학회","지역 주민·출신"],null,["kind","등록금","등록금"],["kind","생활비","생활비"],null,["via","개인 신청","직접 신청"],["via","학교 경유","학교 추천 필요"],null,["school","고등학생","고등학생도 가능"]];
-  const match = d => {
+  // tab을 따로 주면 그 탭 기준으로 따져요 (다른 탭에 검색 결과가 있는지 알려줄 때 써요)
+  const match = (d, tab = st.tab) => {
+    // 특정 대학 장학금은 '특정 대학' 탭에만, 나머지는 그 탭을 뺀 곳에만 보여요
+    if ((tab === "uni") !== uniOnly(d)) return false;
     if (st.region === "전국 대상" && d._region !== "전국") return false;
     if (st.region === "지역 장학회" && d._region === "전국") return false;
     if (st.kind !== "전체" && !d._kind.includes(st.kind)) return false;
@@ -106,8 +109,8 @@
     if (!fits(d, me)) return false;
     if (st.open && status(d).type !== "open") return false;
     if (st.saved && !isSaved(d["번호"])) return false;
-    if (st.tab === "sure" && !sure(d) && !d._restTab) return false;
-    if (st.tab === "est" && sure(d)) return false;
+    if (tab === "sure" && !sure(d) && !d._restTab) return false;
+    if (tab === "est" && sure(d)) return false;
     for (const [k, , , mode] of FG) { const sel = [...F[k]]; if (!sel.length) continue; const t = d._tags[k] || [];
       if (mode === "any" ? !sel.some(x => t.includes(x)) : !sel.every(x => t.includes(x))) return false; }
     if (st.q) { const h = Object.values(d).join(" ").toLowerCase(); if (!st.q.toLowerCase().split(/\s+/).every(w => h.includes(w))) return false; }
@@ -123,16 +126,16 @@
     const all = st.region === "전체" && st.kind === "전체" && st.via === "전체" && st.school === "전체";
     document.getElementById("chips").innerHTML = CH.map(c => c ? `<button class="chip" data-k="${c[0]}" data-v="${esc(c[1])}" aria-pressed="${c[1] === "전체" ? all : st[c[0]] === c[1]}">${esc(c[2])}</button>` : "<hr>").join("");
     document.getElementById("months").innerHTML = `<button class="chip sm" data-m="0" aria-pressed="${!st.month}">모든 달</button>` + ORDER.map(m => `<button class="chip sm" data-m="${m}" aria-pressed="${st.month === m}">${m}월</button>`).join("");
-    const list = DATA.filter(match).sort(st.sort === "amt" ? (a, b) => (b._amt ?? -1) - (a._amt ?? -1) || rank(a) - rank(b) : (a, b) => rank(a) - rank(b));
+    const list = DATA.filter(d => match(d)).sort(st.sort === "amt" ? (a, b) => (b._amt ?? -1) - (a._amt ?? -1) || rank(a) - rank(b) : (a, b) => rank(a) - rank(b));
     // 처음 들어왔을 때(공고 확정 · 임박순): 확정 공고가 몇 개 안 돼 허전하니, 그 아래에 나머지를 중요도순으로 이어 붙여요
     const rest = st.tab === "sure" && st.sort === "due" && !st.open && !st.saved
       ? DATA.filter(d => !sure(d) && match({...d, _restTab: 1})).sort(byImportance) : [];
     document.querySelectorAll("#sort button").forEach(b => b.setAttribute("aria-pressed", b.dataset.s === st.sort));
     document.getElementById("openonly").setAttribute("aria-pressed", st.open);
     document.getElementById("savedonly").setAttribute("aria-pressed", st.saved);
-    const nS = DATA.filter(sure).length;
-    document.getElementById("tabs").innerHTML = [["sure", `공고 확정 ${nS}`], ["est", `예상 ${DATA.length - nS}`], ["all", "전체"]].map(([v, t]) => `<button type="button" data-t="${v}" aria-pressed="${st.tab === v}">${t}</button>`).join("");
-    document.getElementById("tabnote").textContent = st.tab === "sure" ? "올해 공고가 실제로 나와서 날짜가 확실한 장학금이에요." : st.tab === "est" ? "지난해 일정으로 예상한 장학금이에요. 올해도 열릴지, 날짜가 같을지는 아직 몰라요." : "확정과 예상을 모두 보여줘요. 배지에 '공고 확정' 또는 '예상'이 붙어 있어요.";
+    const G = DATA.filter(general), nS = G.filter(sure).length, nU = DATA.length - G.length;
+    document.getElementById("tabs").innerHTML = [["sure", `공고 확정 ${nS}`], ["est", `예상 ${G.length - nS}`], ["all", "전체"], ["uni", `특정 대학 ${nU}`]].map(([v, t]) => `<button type="button" data-t="${v}" aria-pressed="${st.tab === v}">${t}</button>`).join("");
+    document.getElementById("tabnote").textContent = st.tab === "sure" ? "올해 공고가 실제로 나와서 날짜가 확실한 장학금이에요." : st.tab === "est" ? "지난해 일정으로 예상한 장학금이에요. 올해도 열릴지, 날짜가 같을지는 아직 몰라요." : st.tab === "uni" ? "재단이 정한 대학의 학생만 신청할 수 있는 장학금이라 추천 목록에서는 뺐어요. 내 학교가 대상인지 원문 공고에서 꼭 확인하세요." : "확정과 예상을 모두 보여줘요. 배지에 '공고 확정' 또는 '예상'이 붙어 있어요.";
     const nF = Object.values(F).reduce((a, x) => a + x.size, 0) + (st.month ? 1 : 0);
     document.getElementById("morecnt").textContent = nF ? ` ${nF}개 적용` : "";
     document.getElementById("moreg").innerHTML = FG.map(([k, t, note, , opts]) => {
@@ -142,7 +145,10 @@
     const notes = [st.month && `${st.month}월 모집 예상`, st.saved && "찜한 것", st.sort === "amt" ? "지원금 많은순" : "마감·오픈 임박순", meOn(me) && "내 조건 적용", rest.length && `확정 ${list.length}개 다음은 중요도순`].filter(Boolean);
     document.getElementById("count").innerHTML = `${list.length + rest.length}개 장학금 <span>· ${notes.map(esc).join(" · ")}</span>`;
     const restHTML = rest.length ? `<li class="divider"><b>공고 전이지만 챙겨볼 장학금</b><span>중요도순 · 1년 지원금, 여러 학기 지원, 누구나 신청 가능한지, 뽑는 인원을 함께 따졌어요</span></li>` + rest.map(d => rowHTML(d)).join("") : "";
-    document.getElementById("list").innerHTML = list.length || rest.length ? list.map(d => rowHTML(d)).join("") + restHTML : `<li class="empty">${st.tab === "sure" ? "조건에 맞는 확정 공고가 지금은 없어요.<br>'예상' 탭에서 곧 열릴 장학금을 확인해보세요." : st.saved ? "찜한 장학금이 없어요.<br>목록에서 하트를 눌러 모아보세요." : st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`;
+    // 검색한 장학금이 '특정 대학' 탭에 있으면 거기로 가는 길을 알려줘요
+    const nOther = st.q && st.tab !== "uni" ? DATA.filter(d => match(d, "uni")).length : 0;
+    const otherHTML = nOther ? `<li class="divider uni"><b>'특정 대학' 탭에 ${nOther}개 있어요</b><button type="button" class="tog" data-t="uni">특정 대학 탭에서 보기</button></li>` : "";
+    document.getElementById("list").innerHTML = (list.length || rest.length ? list.map(d => rowHTML(d)).join("") + restHTML : `<li class="empty">${st.tab === "sure" ? "조건에 맞는 확정 공고가 지금은 없어요.<br>'예상' 탭에서 곧 열릴 장학금을 확인해보세요." : st.saved ? "찜한 장학금이 없어요.<br>목록에서 하트를 눌러 모아보세요." : st.open ? "지금 모집 중인 장학금이 없어요.<br>열리기까지 남은 날짜를 확인해보세요." : "조건에 맞는 장학금이 없어요.<br>필터를 줄여보세요."}</li>`) + otherHTML;
     sync();
   }
   document.getElementById("chips").addEventListener("click", e => {
@@ -161,6 +167,7 @@
   document.getElementById("moreclr").addEventListener("click", () => { for (const k in F) F[k].clear(); st.month = 0; render(); });
   if (Object.values(F).some(x => x.size) || st.month) document.getElementById("more").open = true;
   document.getElementById("tabs").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) { st.tab = b.dataset.t; render(); } });
+  document.getElementById("list").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { st.tab = b.dataset.t; render(); scrollTo({top: document.getElementById("tabs").getBoundingClientRect().top + scrollY - 70}); } });
   document.getElementById("savedonly").addEventListener("click", () => { st.saved = !st.saved; render(); });
   document.addEventListener("saved-change", () => { if (st.saved) render(); });
   q.addEventListener("input", () => { st.q = q.value.trim(); render(); });

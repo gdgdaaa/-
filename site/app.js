@@ -34,6 +34,9 @@ function status(d) {
 }
 // 확정: 올해 공고가 실제로 나와 날짜가 정해진 것 (모집 중이거나 시작 전)
 const sure = d => { const st = status(d); return (st.type === "open" || st.type === "soon") && !st.est; };
+// 특정 대학 장학금: 재단이 정한 대학(예: 관정 지원대학 44곳) 학생만 낼 수 있어요. 추천 목록에서는 빼고 '특정 대학' 탭에만 보여줘요.
+const uniOnly = d => d._uni === "지정 대학";
+const general = d => !uniOnly(d);
 // 급한 것: 마감 7일 이내, 또는 14일 안에 모집 시작
 const URGENT_CLOSE = 7, URGENT_OPEN = 14;
 const urgent = st => (st.type === "open" && st.days <= URGENT_CLOSE) || (st.type === "soon" && st.days <= URGENT_OPEN);

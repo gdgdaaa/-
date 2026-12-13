@@ -516,3 +516,8 @@ details.me .mebody .mef:first-child{margin-top:0}
 @media(min-width:960px){.listp .a-me{max-height:calc(100vh - 104px);overflow-y:auto;scrollbar-width:thin;border-radius:20px}}
 footer a,.report a{color:var(--blue);font-weight:600;text-decoration:none}
 .sec .report{margin-top:14px}
+/* 특정 대학 장학금: 홈에서 따로 모은 탭으로 가는 줄, 검색 결과가 그 탭에 있을 때 안내 */
+.unilink{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;padding:13px 16px;border-radius:14px;background:var(--fill);color:var(--sub);text-decoration:none;font-size:14px;font-weight:600}
+.unilink em{font-style:normal;font-weight:800;color:var(--blue);margin-left:2px}
+.unilink svg{width:16px;height:16px;flex:none;color:var(--grey)}
+.divider.uni .tog{margin-top:10px}
