@@ -127,8 +127,9 @@ if DIST.exists(): shutil.rmtree(DIST)
 DIST.mkdir()
 for f in ("style.css", "app.js", "favicon.svg", "apple-touch-icon.png", "og.png"): shutil.copy(ROOT / "site" / f, DIST / f)
 
+uni_only = lambda d: d["학교종류"] == "지정 대학"  # 특정 대학 학생만: 추천(홈·관련 장학금)에서 빼요
 byfirst = sorted(data, key=lambda d: (d["_months"][0] if d["_months"] else 99))
-page(fill(T("home.html"), soon="".join(row(d, f's/{d["번호"]}.html') for d in byfirst[:5])),
+page(fill(T("home.html"), soon="".join(row(d, f's/{d["번호"]}.html') for d in [x for x in byfirst if not uni_only(x)][:5])),
      "숨은장학금 | 잘 알려지지 않은 대학생 민간 장학금 모음",
      "국가장학금 말고, 잘 알려지지 않은 대학생 민간 장학금을 자격 조건과 모집 시기별로 모았습니다.", "", tab="home")
 page(fill(T("list.html"), all="".join(row(d, f's/{d["번호"]}.html') for d in byfirst)),
@@ -159,7 +160,7 @@ for d in data:
     desc = f'{d["장학금명"]}({d["운영기관"]}) 지원 대상: {d["대상학년"]}, 지원 금액: {d["지원금액"]}, 다음 모집 예상: {d["다음모집예상"]}. 자격 조건과 신청 방법을 확인하세요.'
     btn = (f'<a class="btn" href="{esc(d["공식홈페이지"])}" target="_blank" rel="noopener">재단 홈페이지</a>' if d["공식홈페이지"] else "")
     btn += f'<a class="btn p" href="{esc(d["출처"])}" target="_blank" rel="noopener">원문 공고 보기</a>'
-    rel = [x for x in data if x is not d and (set(x["_months"]) & set(d["_months"]) or x["_region"] == d["_region"] != "전국")][:4]
+    rel = [x for x in data if x is not d and not uni_only(x) and (set(x["_months"]) & set(d["_months"]) or x["_region"] == d["_region"] != "전국")][:4]
     related = ('<div class="gap"></div><section class="sec pad a-rel"><h2>비슷한 시기에 열리는 장학금</h2><ul class="list">'
                + "".join(row(x, f'{x["번호"]}.html') for x in rel) + "</ul></section>") if rel else ""
     cells = [("지원할 때 학년", d["대상학년"] if d["_school"] == ["고등학생"] else grade_label(d["_grades"])), ("소득", d["소득표시"] or "확인 필요"), ("지역", d["지역표시"]), ("성적", d["성적표시"] or "확인 필요")]
